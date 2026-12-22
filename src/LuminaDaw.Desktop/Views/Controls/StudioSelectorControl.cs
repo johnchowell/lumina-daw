@@ -132,6 +132,14 @@ public sealed class StudioSelectorControl : UserControl
     public string? SelectedItem => _selectedIndex >= 0 && _selectedIndex < _items.Count ? _items[_selectedIndex] : null;
     public string DisplayText => SelectedItem ?? _placeholder ?? "Select...";
 
+    public void SetItems(IEnumerable<string> items, int selectedIndex)
+    {
+        _items.Clear();
+        _items.AddRange(items);
+        _selectedIndex = _items.Count == 0 ? -1 : Math.Clamp(selectedIndex, -1, _items.Count - 1);
+        _surface.InvalidateVisual();
+    }
+
     public StudioSelectorControl(
         ThemePaletteObject theme,
         IEnumerable<string> items,

@@ -89,9 +89,8 @@ public static class PanelFactory
         var addMidiBtn = new Button { Content = "+ MIDI SYNTH TRACK", Classes = { "ghost-btn" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
         addMidiBtn.Click += (_, _) => ui.ProjectCtrl.AddMidiTrack();
 
-        var root = new DockPanel { LastChildFill = true };
+        var root = new DockPanel { LastChildFill = true, Margin = new Thickness(7) };
         var top = new StackPanel { Spacing = 5 };
-        top.Children.Add(CreateSectionHeader("SiQL Sample Rack", "#00B4FF"));
         top.Children.Add(searchBox);
         top.Children.Add(catSelector);
         DockPanel.SetDock(top, Dock.Top);
@@ -105,7 +104,7 @@ public static class PanelFactory
         root.Children.Add(bottom);
         root.Children.Add(new ScrollViewer { Content = listPanel, Margin = new Thickness(0, 5, 0, 0) });
 
-        return CreateGlassBox(root);
+        return root;
     }
 
     /// <summary>Builds the Right Inspector with custom hardware toggles, faders, and LCD rack selectors.</summary>
@@ -239,7 +238,7 @@ public static class PanelFactory
         ui.ProjectCtrl.StateChanged += () => Avalonia.Threading.Dispatcher.UIThread.Post(Rebuild);
         Rebuild();
 
-        return CreateGlassBox(new ScrollViewer { Content = body });
+        return new ScrollViewer { Content = body, Padding = new Thickness(8) };
     }
 
     /// <summary>Builds the High-Quality Mastering & Multi-Format Export Suite with custom hardware controls.</summary>

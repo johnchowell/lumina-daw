@@ -1,10 +1,14 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 using Avalonia.Input;
+using Avalonia.Layout;
+using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using LuminaDaw.Desktop.Controllers;
 using LuminaDaw.Desktop.Factories;
+using LuminaDaw.Desktop.Views.Controls;
 
 namespace LuminaDaw.Desktop.Views;
 
@@ -19,7 +23,13 @@ public partial class MainWindow : Window
     private readonly Control _exportPanel;
     private readonly Control _versionPanel;
     private readonly Control _driverPanel;
+    private readonly ContentControl _workspaceContent;
+    private readonly Dictionary<string, ModularPanelControl> _modules = new();
+    private readonly StudioSelectorControl _layoutSelector;
+    private readonly Popup _saveLayoutPopup;
+    private readonly TextBox _saveLayoutInput;
     private readonly DispatcherTimer _frameTimer;
+    private bool _suppressLayoutSelector;
 
     private static readonly Dictionary<Key, int> QwertyPitches = new()
     {
@@ -42,18 +52,67 @@ public partial class MainWindow : Window
         _exportPanel = PanelFactory.CreateMasteringExportPanel(_ui);
         _versionPanel = PanelFactory.CreateVersionControlPanel(_ui);
         _driverPanel = PanelFactory.CreateDriverSettingsPanel(_ui);
+        _workspaceContent = new ContentControl { Content = _timeline };
 
         BackdropHost.Content = _backdrop;
-        LeftBrowserHost.Content = PanelFactory.CreateSampleBrowserPanel(_ui);
-        RightInspectorHost.Content = PanelFactory.CreateInspectorPanel(_ui);
-        BottomAnalyzerHost.Content = _analyzer;
-        CenterWorkspaceHost.Content = _timeline;
+
+        // Build modular movable & resizable studio subsections with top-right drag grips
+        RegisterModule("browser", "SIQL SAMPLE RACK", "#00B4FF", PanelFactory.CreateSampleBrowserPanel(_ui));
+        RegisterModule("workspace", "TIMELINE WORKSPACE", "#00B4FF", _workspaceContent);
+        RegisterModule("inspector", "TRACK INSPECTOR", "#FF2E97", PanelFactory.CreateInspectorPanel(_ui));
+        RegisterModule("analyzer", "SPECTRUM & LOUDNESS", "#FFD60A", _analyzer);
+
+        // Build Layout Selector + Save Custom Layout Popup in header
+        _layoutSelector = new StudioSelectorControl(_ui.Theme, _ui.LayoutCtrl.GetLayoutNames(), 0, "Layout");
+        _layoutSelector.SelectionChanged += (name, _) =>
+        {
+            if (_suppressLayoutSelector) return;
+            if (_ui.LayoutCtrl.SwitchLayout(name))
+            {
+                if (Enum.TryParse<StudioTabKind>(_ui.LayoutCtrl.ActiveLayout.PreferredTab, out var tab))
+                    _ui.SwitchTab(tab);
+                _ui.SetStatus($"Switched layout: {name}");
+                ApplyLayoutToCanvas();
+            }
+        };
+        LayoutSelectorHost.Content = _layoutSelector;
+
+        _saveLayoutInput = new TextBox { Watermark = "LAYOUT NAME...", Classes = { "studio-input" }, Width = 170 };
+        var confirmSaveBtn = new Button { Content = "SAVE TO SIQL", Classes = { "accent-btn" } };
+        var savePopStack = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 4 };
+        savePopStack.Children.Add(_saveLayoutInput);
+        savePopStack.Children.Add(confirmSaveBtn);
+
+        _saveLayoutPopup = new Popup
+        {
+            PlacementTarget = SaveLayoutBtn,
+            Placement = PlacementMode.BottomEdgeAlignedRight,
+            IsLightDismissEnabled = true,
+            Child = new Border
+            {
+                Classes = { "glass-panel" },
+                BorderBrush = Brush.Parse("#CC00B4FF"),
+                Padding = new Thickness(6),
+                Child = savePopStack
+            }
+        };
+        confirmSaveBtn.Click += (_, _) => CommitSaveLayout();
+        _saveLayoutInput.KeyDown += (_, e) => { if (e.Key == Key.Enter) CommitSaveLayout(); };
+        ModularCanvas.Children.Add(_saveLayoutPopup);
+
+        ModularCanvas.PropertyChanged += (_, e) =>
+        {
+            if (e.Property == BoundsProperty) ApplyLayoutToCanvas();
+        };
 
         WireButtons();
-        _ui.StateChanged += () => Dispatcher.UIThread.Post(RefreshHeaderControls);
+        _ui.StateChanged += () => Dispatcher.UIThread.Post(() =>
+        {
+            RefreshHeaderControls();
+            ApplyLayoutToCanvas();
+        });
         RefreshHeaderControls();
 
-        // 60 FPS GPU animation & telemetry refresh loop
         _frameTimer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
         _frameTimer.Tick += (_, _) =>
         {
@@ -62,7 +121,6 @@ public partial class MainWindow : Window
             if (_ui.ActiveTab == StudioTabKind.Timeline) _timeline.InvalidateVisual();
             else if (_ui.ActiveTab == StudioTabKind.PianoRoll) _pianoRoll.InvalidateVisual();
             else if (_ui.ActiveTab == StudioTabKind.Mixer) _mixer.InvalidateVisual();
-
             TimecodeText.Text = _ui.Transport.FormatTimecode();
         };
         _frameTimer.Start();
@@ -73,6 +131,74 @@ public partial class MainWindow : Window
             _frameTimer.Stop();
             _ui.Dispose();
         };
+    }
+
+    private void RegisterModule(string id, string title, string accentHex, Control body)
+    {
+        var panel = new ModularPanelControl(id, title, accentHex, _ui.Theme, body);
+        panel.Activated += modId =>
+        {
+            _ui.LayoutCtrl.BringToFront(modId);
+            ApplyLayoutToCanvas();
+        };
+        panel.BoundsDragged += (modId, pxRect) =>
+        {
+            double cw = Math.Max(1.0, ModularCanvas.Bounds.Width);
+            double ch = Math.Max(1.0, ModularCanvas.Bounds.Height);
+            _ui.LayoutCtrl.UpdateModuleBounds(modId, pxRect.X / cw, pxRect.Y / ch, pxRect.Width / cw, pxRect.Height / ch);
+            ApplyLayoutToCanvas();
+        };
+        _modules[id] = panel;
+        ModularCanvas.Children.Add(panel);
+    }
+
+    private void ApplyLayoutToCanvas()
+    {
+        double cw = ModularCanvas.Bounds.Width;
+        double ch = ModularCanvas.Bounds.Height;
+        if (cw < 40 || ch < 40) return;
+
+        const double gap = 4.0;
+        foreach (var (id, ctrl) in _modules)
+        {
+            var mod = _ui.LayoutCtrl.GetModule(id);
+            if (mod is null || mod.Width <= 0.01 || mod.Height <= 0.01)
+            {
+                ctrl.IsVisible = false;
+                continue;
+            }
+
+            ctrl.IsVisible = true;
+            double x = Math.Round(mod.X * cw);
+            double y = Math.Round(mod.Y * ch);
+            double w = Math.Round(mod.Width * cw);
+            double h = Math.Round(mod.Height * ch);
+
+            // Clean hairline inset gutter between docked edges
+            double rightInset = (mod.X + mod.Width < 0.995) ? gap : 0.0;
+            double bottomInset = (mod.Y + mod.Height < 0.995) ? gap : 0.0;
+
+            Canvas.SetLeft(ctrl, x);
+            Canvas.SetTop(ctrl, y);
+            ctrl.Width = Math.Max(120, w - rightInset);
+            ctrl.Height = Math.Max(84, h - bottomInset);
+            ctrl.ZIndex = mod.ZIndex;
+        }
+    }
+
+    private void CommitSaveLayout()
+    {
+        string name = _saveLayoutInput.Text?.Trim() ?? string.Empty;
+        var saved = _ui.LayoutCtrl.SaveCurrentLayout(name, _ui.ActiveTab.ToString());
+        _saveLayoutInput.Text = string.Empty;
+        _saveLayoutPopup.IsOpen = false;
+
+        var names = _ui.LayoutCtrl.GetLayoutNames();
+        int idx = names.ToList().FindIndex(n => n.Equals(saved.Name, StringComparison.OrdinalIgnoreCase));
+        _suppressLayoutSelector = true;
+        _layoutSelector.SetItems(names, idx);
+        _suppressLayoutSelector = false;
+        _ui.SetStatus($"Saved custom layout '{saved.Name}' to SiQL");
     }
 
     private void WireButtons()
@@ -89,6 +215,19 @@ public partial class MainWindow : Window
         TabExportBtn.Click += (_, _) => _ui.SwitchTab(StudioTabKind.MasteringExport);
         TabGitBtn.Click += (_, _) => _ui.SwitchTab(StudioTabKind.VersionControl);
         TabDriverBtn.Click += (_, _) => _ui.SwitchTab(StudioTabKind.Drivers);
+
+        SaveLayoutBtn.Click += (_, _) =>
+        {
+            _saveLayoutInput.Text = string.Empty;
+            _saveLayoutPopup.IsOpen = !_saveLayoutPopup.IsOpen;
+            if (_saveLayoutPopup.IsOpen) _saveLayoutInput.Focus();
+        };
+        ResetLayoutBtn.Click += (_, _) =>
+        {
+            _ui.LayoutCtrl.ResetActiveLayout();
+            _ui.SetStatus($"Reset layout '{_ui.LayoutCtrl.ActiveLayout.Name}'");
+            ApplyLayoutToCanvas();
+        };
 
         MonoBtn.Click += (_, _) => _ui.Engine.ToggleControlRoomMono();
         DimBtn.Click += (_, _) => _ui.Engine.ToggleControlRoomDim();
@@ -129,15 +268,17 @@ public partial class MainWindow : Window
         SetTabStyle(TabGitBtn, StudioTabKind.VersionControl);
         SetTabStyle(TabDriverBtn, StudioTabKind.Drivers);
 
-        CenterWorkspaceHost.Content = _ui.ActiveTab switch
+        (_workspaceContent.Content, string wsTitle) = _ui.ActiveTab switch
         {
-            StudioTabKind.PianoRoll => _pianoRoll,
-            StudioTabKind.Mixer => _mixer,
-            StudioTabKind.MasteringExport => _exportPanel,
-            StudioTabKind.VersionControl => _versionPanel,
-            StudioTabKind.Drivers => _driverPanel,
-            _ => _timeline
+            StudioTabKind.PianoRoll => ((Control)_pianoRoll, "PIANO ROLL WORKSPACE"),
+            StudioTabKind.Mixer => ((Control)_mixer, "MIXER CONSOLE"),
+            StudioTabKind.MasteringExport => (_exportPanel, "MASTERING & EXPORT SUITE"),
+            StudioTabKind.VersionControl => (_versionPanel, "GIT-STYLE VERSIONING"),
+            StudioTabKind.Drivers => (_driverPanel, "AUDIO & MIDI DRIVERS"),
+            _ => ((Control)_timeline, "TIMELINE WORKSPACE")
         };
+        if (_modules.TryGetValue("workspace", out var wsMod))
+            wsMod.Title = wsTitle;
     }
 
     private void SetTabStyle(Button btn, StudioTabKind kind)
@@ -176,47 +317,59 @@ public partial class MainWindow : Window
 
     private async void OnWindowOpened(object? sender, EventArgs e)
     {
+        ApplyLayoutToCanvas();
         if (string.IsNullOrWhiteSpace(Program.ScreenshotOutputPath)) return;
 
-        // Start playback briefly so live waveforms, FFT spectrum, goniometer, and meters animate vibrantly
         _ui.Transport.Play();
         await Task.Delay(500);
 
         string outPath = Program.ScreenshotOutputPath;
-        Directory.CreateDirectory(Path.GetDirectoryName(Path.GetFullPath(outPath))!);
-
-        var pixelSize = new PixelSize((int)Math.Max(1, Bounds.Width), (int)Math.Max(1, Bounds.Height));
-        using var rtb = new RenderTargetBitmap(pixelSize, new Vector(96, 96));
-        rtb.Render(this);
-        rtb.Save(outPath);
-
-        // Also capture Mixer and Piano Roll views if requested folder
         string dir = Path.GetDirectoryName(Path.GetFullPath(outPath))!;
+        Directory.CreateDirectory(dir);
+        var pixelSize = new PixelSize((int)Math.Max(1, Bounds.Width), (int)Math.Max(1, Bounds.Height));
+
+        // 1. Default Studio Layout (Timeline)
+        SaveWindowPng(outPath, pixelSize);
+
+        // 2. Wide Arrangement Layout
+        _ui.LayoutCtrl.SwitchLayout("Wide Arrangement");
+        SyncLayoutSelector("Wide Arrangement");
+        ApplyLayoutToCanvas();
+        await Task.Delay(180);
+        SaveWindowPng(Path.Combine(dir, "lumina_layout_wide.png"), pixelSize);
+
+        // 3. Mixing Console Layout
+        _ui.LayoutCtrl.SwitchLayout("Mixing Console");
+        SyncLayoutSelector("Mixing Console");
         _ui.SwitchTab(StudioTabKind.Mixer);
+        ApplyLayoutToCanvas();
         await Task.Delay(180);
-        using (var rtbMix = new RenderTargetBitmap(pixelSize, new Vector(96, 96)))
-        {
-            rtbMix.Render(this);
-            rtbMix.Save(Path.Combine(dir, "lumina_mixer.png"));
-        }
+        SaveWindowPng(Path.Combine(dir, "lumina_mixer.png"), pixelSize);
 
-        if (_ui.Project.Tracks.Count >= 3) _ui.ProjectCtrl.SelectTrack(_ui.Project.Tracks[2]); // Prism Lead with MPE curves
-        _ui.SwitchTab(StudioTabKind.PianoRoll);
-        await Task.Delay(180);
-        using (var rtbPiano = new RenderTargetBitmap(pixelSize, new Vector(96, 96)))
-        {
-            rtbPiano.Render(this);
-            rtbPiano.Save(Path.Combine(dir, "lumina_pianoroll.png"));
-        }
-
+        // 4. Mastering Lab Layout
+        _ui.LayoutCtrl.SwitchLayout("Mastering Lab");
+        SyncLayoutSelector("Mastering Lab");
         _ui.SwitchTab(StudioTabKind.MasteringExport);
+        ApplyLayoutToCanvas();
         await Task.Delay(180);
-        using (var rtbExp = new RenderTargetBitmap(pixelSize, new Vector(96, 96)))
-        {
-            rtbExp.Render(this);
-            rtbExp.Save(Path.Combine(dir, "lumina_export.png"));
-        }
+        SaveWindowPng(Path.Combine(dir, "lumina_export.png"), pixelSize);
 
         Close();
+    }
+
+    private void SyncLayoutSelector(string name)
+    {
+        var names = _ui.LayoutCtrl.GetLayoutNames();
+        int idx = names.ToList().FindIndex(n => n.Equals(name, StringComparison.OrdinalIgnoreCase));
+        _suppressLayoutSelector = true;
+        _layoutSelector.SetItems(names, idx);
+        _suppressLayoutSelector = false;
+    }
+
+    private void SaveWindowPng(string path, PixelSize size)
+    {
+        using var rtb = new RenderTargetBitmap(size, new Vector(96, 96));
+        rtb.Render(this);
+        rtb.Save(path);
     }
 }

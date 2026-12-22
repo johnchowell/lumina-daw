@@ -2,6 +2,7 @@ using LuminaDaw.Core.Controllers;
 using LuminaDaw.Core.Factories;
 using LuminaDaw.Core.Helpers;
 using LuminaDaw.Core.Objects;
+using LuminaDaw.Desktop.Controllers;
 using Xunit;
 
 namespace LuminaDaw.Tests;
@@ -181,6 +182,41 @@ public sealed class LuminaDawTests
         finally
         {
             if (Directory.Exists(dbDir)) Directory.Delete(dbDir, true);
+        }
+    }
+
+    [Fact]
+    public void LayoutController_Persists_CustomLayouts_In_Siql_And_Snaps_Edges()
+    {
+        string layoutDir = Path.Combine(Path.GetTempPath(), $"lumina_layouts_{Guid.NewGuid():N}");
+        try
+        {
+            using (var ctrl = new LayoutController(layoutDir))
+            {
+                Assert.True(ctrl.Layouts.Count >= 4);
+                Assert.True(ctrl.SwitchLayout("Wide Arrangement"));
+
+                // Move inspector close to right border -> should snap flush to 1.0
+                ctrl.UpdateModuleBounds("inspector", 0.776, 0.004, 0.220, 0.540);
+                var insp = ctrl.GetModule("inspector")!;
+                Assert.Equal(0.0, insp.Y, 3);
+                Assert.Equal(1.0, insp.X + insp.Width, 3);
+
+                var saved = ctrl.SaveCurrentLayout("My Live Rig", "Mixer");
+                Assert.Equal("My Live Rig", saved.Name);
+            }
+
+            // Reopen SiQL store in a fresh controller instance and verify persistence
+            using (var reopened = new LayoutController(layoutDir))
+            {
+                Assert.Contains(reopened.GetLayoutNames(), n => n == "My Live Rig");
+                Assert.True(reopened.SwitchLayout("My Live Rig"));
+                Assert.Equal("Mixer", reopened.ActiveLayout.PreferredTab);
+            }
+        }
+        finally
+        {
+            if (Directory.Exists(layoutDir)) Directory.Delete(layoutDir, true);
         }
     }
 }

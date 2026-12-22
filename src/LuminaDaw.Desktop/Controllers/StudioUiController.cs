@@ -27,6 +27,7 @@ public sealed class StudioUiController : BaseController
     public ExportController ExportCtrl { get; }
     public MidiController MidiCtrl { get; }
     public LibraryController LibraryCtrl { get; }
+    public LayoutController LayoutCtrl { get; }
     public ThemePaletteObject Theme { get; } = new();
 
     public StudioTabKind ActiveTab { get; private set; } = StudioTabKind.Timeline;
@@ -36,9 +37,11 @@ public sealed class StudioUiController : BaseController
 
     public StudioUiController(string? dataFolder = null)
     {
-        string dbDir = dataFolder ?? Path.Combine(
+        string baseDir = dataFolder ?? Path.Combine(
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-            "LuminaDaw", "siql-library");
+            "LuminaDaw");
+        string dbDir = Path.Combine(baseDir, "siql-library");
+        string layoutDir = Path.Combine(baseDir, "siql-layouts");
 
         Project = TrackFactory.CreateStarterProject();
         Transport = new TransportController(Project);
@@ -47,6 +50,7 @@ public sealed class StudioUiController : BaseController
         ExportCtrl = new ExportController(Engine);
         MidiCtrl = new MidiController(ProjectCtrl, Transport);
         LibraryCtrl = new LibraryController(dbDir);
+        LayoutCtrl = new LayoutController(layoutDir);
 
         Engine.StartEngine(Project.SampleRate, 256);
         StatusBanner = $"Audio Driver: {Engine.ActiveDriver.Name} | {Project.SampleRate / 1000.0:F1} kHz | 64-bit Float";
@@ -56,6 +60,7 @@ public sealed class StudioUiController : BaseController
         ProjectCtrl.StateChanged += RaiseStateChanged;
         MidiCtrl.StateChanged += RaiseStateChanged;
         LibraryCtrl.StateChanged += RaiseStateChanged;
+        LayoutCtrl.StateChanged += RaiseStateChanged;
     }
 
     public void SwitchTab(StudioTabKind tab)
@@ -88,5 +93,6 @@ public sealed class StudioUiController : BaseController
         Engine.Dispose();
         MidiCtrl.Dispose();
         LibraryCtrl.Dispose();
+        LayoutCtrl.Dispose();
     }
 }
