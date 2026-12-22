@@ -1,3 +1,4 @@
+using Avalonia.Platform;
 using LuminaDaw.Core.Objects;
 using SkiaSharp;
 
@@ -12,22 +13,25 @@ public enum VisualEffectsTier
 
 public sealed record StudioFontProfile(
     string ProfileName,
-    string UiFontFamily,
-    string MonoFontFamily,
-    SKFontStyleWeight UiWeight = SKFontStyleWeight.Light,
-    SKFontStyleWeight MonoWeight = SKFontStyleWeight.Light,
-    float LetterSpacing = 0.75f);
+    string AvaloniaFamilyName,
+    string TtfFileName,
+    string MonoFamilyName,
+    string MonoTtfFileName,
+    float LetterSpacing = 0.55f);
 
-/// <summary>Sharp hardware studio palette and slim tracked typography configuration in Electric Blue, Hot Pink, and Laser Yellow.</summary>
+/// <summary>Sharp hardware studio palette and cross-platform embedded font registry in Blue, Pink, and Yellow.</summary>
 public sealed class ThemePaletteObject : DomainObject
 {
+    private const string FontAssetRoot = "avares://LuminaDaw.Desktop/Assets/Fonts";
+    private static readonly Dictionary<string, SKTypeface> TypefaceCache = new(StringComparer.OrdinalIgnoreCase);
+
     public static readonly StudioFontProfile[] BuiltInFontProfiles =
     [
-        new("Roboto Slim", "Roboto Condensed", "IBM Plex Mono", SKFontStyleWeight.Light, SKFontStyleWeight.Light, 0.80f),
-        new("Roboto Light", "Roboto", "IBM Plex Mono", SKFontStyleWeight.Light, SKFontStyleWeight.Light, 0.65f),
-        new("Plex Cond", "IBM Plex Sans Condensed", "IBM Plex Mono", SKFontStyleWeight.Light, SKFontStyleWeight.Light, 0.60f),
-        new("Plex Mono", "IBM Plex Mono", "IBM Plex Mono", SKFontStyleWeight.Light, SKFontStyleWeight.Light, 0.45f),
-        new("Adventor", "TeX Gyre Adventor", "IBM Plex Mono", SKFontStyleWeight.Normal, SKFontStyleWeight.Light, 0.55f)
+        new("Barlow Semi", "Barlow Semi Condensed", "BarlowSemiCondensed-Regular.ttf", "JetBrains Mono", "JetBrainsMono-Regular.ttf", 0.55f),
+        new("Barlow", "Barlow", "Barlow-Regular.ttf", "JetBrains Mono", "JetBrainsMono-Regular.ttf", 0.45f),
+        new("Saira Semi", "Saira SemiCondensed", "SairaSemiCondensed-Regular.ttf", "JetBrains Mono", "JetBrainsMono-Regular.ttf", 0.60f),
+        new("Space Grotesk", "Space Grotesk", "SpaceGrotesk-Regular.ttf", "JetBrains Mono", "JetBrainsMono-Regular.ttf", 0.35f),
+        new("Lato", "Lato", "Lato-Regular.ttf", "JetBrains Mono", "JetBrainsMono-Regular.ttf", 0.45f)
     ];
 
     public VisualEffectsTier EffectsTier { get; set; } = VisualEffectsTier.Ultra;
@@ -35,11 +39,13 @@ public sealed class ThemePaletteObject : DomainObject
     public float GlassOpacity { get; set; } = 0.84f;
     public float CornerRadius { get; set; } = 2.0f;
 
-    public string FontProfileName { get; private set; } = "Roboto Slim";
-    public string UiFontFamily { get; private set; } = "Roboto Condensed";
-    public string MonoFontFamily { get; private set; } = "IBM Plex Mono";
-    public float LetterSpacing { get; private set; } = 0.80f;
-    public bool IsLightWeight { get; private set; } = true;
+    public string FontProfileName { get; private set; } = "Barlow Semi";
+    public string UiFontFamily { get; private set; } = "Barlow Semi Condensed";
+    public string MonoFontFamily { get; private set; } = "JetBrains Mono";
+    public string UiAvaloniaFontUri { get; private set; } = $"{FontAssetRoot}#Barlow Semi Condensed";
+    public string MonoAvaloniaFontUri { get; private set; } = $"{FontAssetRoot}#JetBrains Mono";
+    public float LetterSpacing { get; private set; } = 0.55f;
+    public bool IsLightWeight => false;
     public SKTypeface UiTypeface { get; private set; } = SKTypeface.Default;
     public SKTypeface MonoTypeface { get; private set; } = SKTypeface.Default;
 
@@ -65,7 +71,7 @@ public sealed class ThemePaletteObject : DomainObject
     public ThemePaletteObject()
     {
         Name = "Lumina Precision Blue-Pink-Yellow";
-        SetFontProfile("Roboto Slim");
+        SetFontProfile("Barlow Semi");
     }
 
     public void SetFontProfile(string profileName)
@@ -73,17 +79,14 @@ public sealed class ThemePaletteObject : DomainObject
         var prof = BuiltInFontProfiles.FirstOrDefault(p => p.ProfileName.Equals(profileName, StringComparison.OrdinalIgnoreCase))
                    ?? BuiltInFontProfiles[0];
         FontProfileName = prof.ProfileName;
-        UiFontFamily = prof.UiFontFamily;
-        MonoFontFamily = prof.MonoFontFamily;
+        UiFontFamily = prof.AvaloniaFamilyName;
+        MonoFontFamily = prof.MonoFamilyName;
+        UiAvaloniaFontUri = $"{FontAssetRoot}#{prof.AvaloniaFamilyName}";
+        MonoAvaloniaFontUri = $"{FontAssetRoot}#{prof.MonoFamilyName}";
         LetterSpacing = prof.LetterSpacing;
-        IsLightWeight = prof.UiWeight <= SKFontStyleWeight.Light;
 
-        UiTypeface = SKTypeface.FromFamilyName(UiFontFamily, prof.UiWeight, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright)
-                     ?? SKTypeface.FromFamilyName(UiFontFamily)
-                     ?? SKTypeface.Default;
-        MonoTypeface = SKTypeface.FromFamilyName(MonoFontFamily, prof.MonoWeight, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright)
-                       ?? SKTypeface.FromFamilyName(MonoFontFamily)
-                       ?? UiTypeface;
+        UiTypeface = LoadEmbeddedTypeface(prof.TtfFileName, prof.AvaloniaFamilyName);
+        MonoTypeface = LoadEmbeddedTypeface(prof.MonoTtfFileName, prof.MonoFamilyName);
     }
 
     public string CycleFontProfile()
@@ -92,5 +95,30 @@ public sealed class ThemePaletteObject : DomainObject
         var next = BuiltInFontProfiles[(idx + 1) % BuiltInFontProfiles.Length];
         SetFontProfile(next.ProfileName);
         return next.ProfileName;
+    }
+
+    private static SKTypeface LoadEmbeddedTypeface(string fileName, string fallbackFamily)
+    {
+        if (TypefaceCache.TryGetValue(fileName, out var cached)) return cached;
+        try
+        {
+            var uri = new Uri($"{FontAssetRoot}/{fileName}");
+            if (AssetLoader.Exists(uri))
+            {
+                using var stream = AssetLoader.Open(uri);
+                using var ms = new MemoryStream();
+                stream.CopyTo(ms);
+                ms.Position = 0;
+                var loaded = SKTypeface.FromStream(ms);
+                if (loaded is not null)
+                {
+                    TypefaceCache[fileName] = loaded;
+                    return loaded;
+                }
+            }
+        }
+        catch { }
+
+        return SKTypeface.FromFamilyName(fallbackFamily) ?? SKTypeface.Default;
     }
 }

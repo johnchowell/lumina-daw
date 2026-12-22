@@ -20,6 +20,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <AvaloniaResource Include="Assets\Fonts\**" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\LuminaDaw.Core\LuminaDaw.Core.csproj" />
   </ItemGroup>
 

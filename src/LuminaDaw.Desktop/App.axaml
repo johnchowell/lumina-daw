@@ -9,12 +9,12 @@
     <Style Selector="Window">
       <Setter Property="Background" Value="#060913" />
       <Setter Property="Foreground" Value="#E6EDF7" />
-      <Setter Property="FontFamily" Value="Roboto Condensed, Roboto, Segoe UI, sans-serif" />
-      <Setter Property="FontWeight" Value="Light" />
+      <Setter Property="FontFamily" Value="avares://LuminaDaw.Desktop/Assets/Fonts#Barlow Semi Condensed" />
+      <Setter Property="FontWeight" Value="Normal" />
     </Style>
 
     <Style Selector="TextBlock">
-      <Setter Property="LetterSpacing" Value="0.75" />
+      <Setter Property="LetterSpacing" Value="0.55" />
     </Style>
 
     <!-- Tight machined dark studio panel (thin 1px border) -->
@@ -90,7 +90,7 @@
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="2" />
       <Setter Property="FontSize" Value="11" />
-      <Setter Property="FontWeight" Value="Light" />
+      <Setter Property="FontWeight" Value="Normal" />
       <Setter Property="Padding" Value="8,0" />
       <Setter Property="Height" Value="26" />
       <Setter Property="VerticalContentAlignment" Value="Center" />

@@ -254,10 +254,10 @@ public partial class MainWindow : Window
         RefBtn.Classes.Set("accent-btn", _ui.Project.MasterBus.ReferenceSolo);
         RefBtn.Classes.Set("ghost-btn", !_ui.Project.MasterBus.ReferenceSolo);
         FontBtn.Content = _ui.Theme.FontProfileName.ToUpperInvariant();
-        FontFamily = new FontFamily(_ui.Theme.UiFontFamily);
-        FontWeight = _ui.Theme.IsLightWeight ? FontWeight.Light : FontWeight.Normal;
-        TimecodeText.FontFamily = new FontFamily(_ui.Theme.MonoFontFamily);
-        BpmText.FontFamily = new FontFamily(_ui.Theme.MonoFontFamily);
+        FontFamily = new FontFamily(_ui.Theme.UiAvaloniaFontUri);
+        FontWeight = FontWeight.Normal;
+        TimecodeText.FontFamily = new FontFamily(_ui.Theme.MonoAvaloniaFontUri);
+        BpmText.FontFamily = new FontFamily(_ui.Theme.MonoAvaloniaFontUri);
         InvalidateGpuChildren(this);
 
         FxTierBtn.Content = _ui.Theme.EffectsTier switch
@@ -345,22 +345,28 @@ public partial class MainWindow : Window
         Directory.CreateDirectory(dir);
         var pixelSize = new PixelSize((int)Math.Max(1, Bounds.Width), (int)Math.Max(1, Bounds.Height));
 
-        // 1. Default Studio Layout: Roboto Slim (Roboto Condensed Light + extra letter spacing) & Roboto Light
-        _ui.SetFontProfile("Roboto Slim");
-        RefreshHeaderControls();
-        await Task.Delay(120);
-        SaveWindowPng(outPath, pixelSize);
-        SaveWindowPng(Path.Combine(dir, "lumina_font_roboto_slim.png"), pixelSize);
+        // Render all 5 embedded open-source studio fonts for live side-by-side comparison
+        (string prof, string file)[] fontShots =
+        [
+            ("Barlow Semi", "lumina_font_barlow_semi.png"),
+            ("Barlow", "lumina_font_barlow.png"),
+            ("Saira Semi", "lumina_font_saira.png"),
+            ("Space Grotesk", "lumina_font_space_grotesk.png"),
+            ("Lato", "lumina_font_lato.png")
+        ];
+        foreach (var (prof, file) in fontShots)
+        {
+            _ui.SetFontProfile(prof);
+            RefreshHeaderControls();
+            await Task.Delay(120);
+            SaveWindowPng(Path.Combine(dir, file), pixelSize);
+        }
 
-        _ui.SetFontProfile("Roboto Light");
-        RefreshHeaderControls();
-        await Task.Delay(120);
-        SaveWindowPng(Path.Combine(dir, "lumina_font_roboto_light.png"), pixelSize);
-
-        // Restore Roboto Slim default for remaining layout shots
-        _ui.SetFontProfile("Roboto Slim");
+        // Restore Barlow Semi as active default for remaining layout shots
+        _ui.SetFontProfile("Barlow Semi");
         RefreshHeaderControls();
         await Task.Delay(80);
+        SaveWindowPng(outPath, pixelSize);
 
         // 2. Wide Arrangement Layout
         _ui.LayoutCtrl.SwitchLayout("Wide Arrangement");
