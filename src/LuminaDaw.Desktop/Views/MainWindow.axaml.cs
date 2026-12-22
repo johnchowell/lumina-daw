@@ -345,27 +345,10 @@ public partial class MainWindow : Window
         Directory.CreateDirectory(dir);
         var pixelSize = new PixelSize((int)Math.Max(1, Bounds.Width), (int)Math.Max(1, Bounds.Height));
 
-        // Render all 5 embedded open-source studio fonts for live side-by-side comparison
-        (string prof, string file)[] fontShots =
-        [
-            ("Barlow Semi", "lumina_font_barlow_semi.png"),
-            ("Barlow", "lumina_font_barlow.png"),
-            ("Saira Semi", "lumina_font_saira.png"),
-            ("Space Grotesk", "lumina_font_space_grotesk.png"),
-            ("Lato", "lumina_font_lato.png")
-        ];
-        foreach (var (prof, file) in fontShots)
-        {
-            _ui.SetFontProfile(prof);
-            RefreshHeaderControls();
-            await Task.Delay(120);
-            SaveWindowPng(Path.Combine(dir, file), pixelSize);
-        }
-
-        // Restore Barlow Semi as active default for remaining layout shots
-        _ui.SetFontProfile("Barlow Semi");
+        // 1. Default Studio Layout with Lato + JetBrains Mono
+        _ui.SetFontProfile("Lato");
         RefreshHeaderControls();
-        await Task.Delay(80);
+        await Task.Delay(120);
         SaveWindowPng(outPath, pixelSize);
 
         // 2. Wide Arrangement Layout

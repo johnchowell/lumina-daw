@@ -9,12 +9,12 @@
     <Style Selector="Window">
       <Setter Property="Background" Value="#060913" />
       <Setter Property="Foreground" Value="#E6EDF7" />
-      <Setter Property="FontFamily" Value="avares://LuminaDaw.Desktop/Assets/Fonts#Barlow Semi Condensed" />
+      <Setter Property="FontFamily" Value="avares://LuminaDaw.Desktop/Assets/Fonts#Lato" />
       <Setter Property="FontWeight" Value="Normal" />
     </Style>
 
     <Style Selector="TextBlock">
-      <Setter Property="LetterSpacing" Value="0.55" />
+      <Setter Property="LetterSpacing" Value="0.45" />
     </Style>
 
     <!-- Tight machined dark studio panel (thin 1px border) -->

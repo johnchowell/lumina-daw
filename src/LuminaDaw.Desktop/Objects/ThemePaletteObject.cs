@@ -27,11 +27,11 @@ public sealed class ThemePaletteObject : DomainObject
 
     public static readonly StudioFontProfile[] BuiltInFontProfiles =
     [
+        new("Lato", "Lato", "Lato-Regular.ttf", "JetBrains Mono", "JetBrainsMono-Regular.ttf", 0.45f),
         new("Barlow Semi", "Barlow Semi Condensed", "BarlowSemiCondensed-Regular.ttf", "JetBrains Mono", "JetBrainsMono-Regular.ttf", 0.55f),
         new("Barlow", "Barlow", "Barlow-Regular.ttf", "JetBrains Mono", "JetBrainsMono-Regular.ttf", 0.45f),
         new("Saira Semi", "Saira SemiCondensed", "SairaSemiCondensed-Regular.ttf", "JetBrains Mono", "JetBrainsMono-Regular.ttf", 0.60f),
-        new("Space Grotesk", "Space Grotesk", "SpaceGrotesk-Regular.ttf", "JetBrains Mono", "JetBrainsMono-Regular.ttf", 0.35f),
-        new("Lato", "Lato", "Lato-Regular.ttf", "JetBrains Mono", "JetBrainsMono-Regular.ttf", 0.45f)
+        new("Space Grotesk", "Space Grotesk", "SpaceGrotesk-Regular.ttf", "JetBrains Mono", "JetBrainsMono-Regular.ttf", 0.35f)
     ];
 
     public VisualEffectsTier EffectsTier { get; set; } = VisualEffectsTier.Ultra;
@@ -39,12 +39,12 @@ public sealed class ThemePaletteObject : DomainObject
     public float GlassOpacity { get; set; } = 0.84f;
     public float CornerRadius { get; set; } = 2.0f;
 
-    public string FontProfileName { get; private set; } = "Barlow Semi";
-    public string UiFontFamily { get; private set; } = "Barlow Semi Condensed";
+    public string FontProfileName { get; private set; } = "Lato";
+    public string UiFontFamily { get; private set; } = "Lato";
     public string MonoFontFamily { get; private set; } = "JetBrains Mono";
-    public string UiAvaloniaFontUri { get; private set; } = $"{FontAssetRoot}#Barlow Semi Condensed";
+    public string UiAvaloniaFontUri { get; private set; } = $"{FontAssetRoot}#Lato";
     public string MonoAvaloniaFontUri { get; private set; } = $"{FontAssetRoot}#JetBrains Mono";
-    public float LetterSpacing { get; private set; } = 0.55f;
+    public float LetterSpacing { get; private set; } = 0.45f;
     public bool IsLightWeight => false;
     public SKTypeface UiTypeface { get; private set; } = SKTypeface.Default;
     public SKTypeface MonoTypeface { get; private set; } = SKTypeface.Default;
@@ -71,7 +71,7 @@ public sealed class ThemePaletteObject : DomainObject
     public ThemePaletteObject()
     {
         Name = "Lumina Precision Blue-Pink-Yellow";
-        SetFontProfile("Barlow Semi");
+        SetFontProfile("Lato");
     }
 
     public void SetFontProfile(string profileName)
