@@ -84,8 +84,8 @@ public sealed class StudioLedToggleControl : GpuCanvasBase
         using var border = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1f, Color = borderCol };
         canvas.DrawRoundRect(rect, 2f, 2f, border);
 
-        // Recessed left LED slit
-        var ledRect = new SKRect(6, 5, 11, bounds.Height - 5);
+        // Slim left LED slit (2px thin precision indicator)
+        var ledRect = new SKRect(6, 5, 8, bounds.Height - 5);
         if (_isChecked)
         {
             if (bloom)

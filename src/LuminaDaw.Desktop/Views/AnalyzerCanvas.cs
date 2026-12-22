@@ -86,9 +86,9 @@ public sealed class AnalyzerCanvas : GpuCanvasBase
             {
                 IsAntialias = true,
                 Style = SKPaintStyle.Stroke,
-                StrokeWidth = 3.5f,
-                Color = theme.AccentBlue.WithAlpha(85),
-                MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3.5f)
+                StrokeWidth = 2.4f,
+                Color = theme.AccentBlue.WithAlpha(75),
+                MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.5f)
             };
             canvas.DrawPath(linePath, glow);
         }
@@ -97,7 +97,7 @@ public sealed class AnalyzerCanvas : GpuCanvasBase
         {
             IsAntialias = true,
             Style = SKPaintStyle.Stroke,
-            StrokeWidth = 1.6f,
+            StrokeWidth = 1.1f,
             Shader = SKShader.CreateLinearGradient(
                 new SKPoint(specRect.Left, 0), new SKPoint(specRect.Right, 0),
                 [SKColor.Parse("#0284C7"), theme.AccentBlue, SKColor.Parse("#7DD3FC")], SKShaderTileMode.Clamp)

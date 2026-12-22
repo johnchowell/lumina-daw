@@ -111,7 +111,12 @@ public partial class MainWindow : Window
         DimBtn.Classes.Set("ghost-btn", !_ui.Project.MasterBus.DimActive);
         RefBtn.Classes.Set("accent-btn", _ui.Project.MasterBus.ReferenceSolo);
         RefBtn.Classes.Set("ghost-btn", !_ui.Project.MasterBus.ReferenceSolo);
-        FxTierBtn.Content = $"FX: {_ui.Theme.EffectsTier.ToString().ToUpperInvariant()}";
+        FxTierBtn.Content = _ui.Theme.EffectsTier switch
+        {
+            Objects.VisualEffectsTier.Ultra => "FX: HI",
+            Objects.VisualEffectsTier.Balanced => "FX: MD",
+            _ => "FX: LO"
+        };
 
         BpmText.Text = $"{_ui.Project.Bpm:F1} BPM";
         StatusText.Text = _ui.StatusBanner;

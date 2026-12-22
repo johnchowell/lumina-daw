@@ -191,7 +191,7 @@ public static class SkiaLightingHelper
         {
             IsAntialias = true,
             Style = SKPaintStyle.Stroke,
-            StrokeWidth = 2.6f,
+            StrokeWidth = 1.5f,
             StrokeCap = SKStrokeCap.Butt,
             Color = new SKColor(148, 163, 184, 42)
         };
@@ -212,9 +212,9 @@ public static class SkiaLightingHelper
                 {
                     IsAntialias = true,
                     Style = SKPaintStyle.Stroke,
-                    StrokeWidth = 5.5f,
-                    Color = accent.WithAlpha(115),
-                    MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4f)
+                    StrokeWidth = 3.2f,
+                    Color = accent.WithAlpha(95),
+                    MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.5f)
                 };
                 canvas.DrawPath(valPath, glow);
             }
@@ -223,16 +223,16 @@ public static class SkiaLightingHelper
             {
                 IsAntialias = true,
                 Style = SKPaintStyle.Stroke,
-                StrokeWidth = 2.6f,
+                StrokeWidth = 1.5f,
                 Color = accent
             };
             canvas.DrawPath(valPath, valPaint);
         }
 
         double ang = (135.0 + sweep) * Math.PI / 180.0;
-        var p0 = new SKPoint(center.X + (float)Math.Cos(ang) * (radius * 0.18f), center.Y + (float)Math.Sin(ang) * (radius * 0.18f));
+        var p0 = new SKPoint(center.X + (float)Math.Cos(ang) * (radius * 0.22f), center.Y + (float)Math.Sin(ang) * (radius * 0.22f));
         var p1 = new SKPoint(center.X + (float)Math.Cos(ang) * (radius * 0.62f), center.Y + (float)Math.Sin(ang) * (radius * 0.62f));
-        using var tick = new SKPaint { IsAntialias = true, StrokeWidth = 2f, Color = SKColors.White };
+        using var tick = new SKPaint { IsAntialias = true, StrokeWidth = 1.2f, Color = SKColors.White };
         canvas.DrawLine(p0, p1, tick);
 
         if (!string.IsNullOrEmpty(label))

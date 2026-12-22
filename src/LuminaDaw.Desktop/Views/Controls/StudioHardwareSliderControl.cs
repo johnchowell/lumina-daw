@@ -102,31 +102,31 @@ public sealed class StudioHardwareSliderControl : GpuCanvasBase
         float vw = valPaint.MeasureText(valStr);
         canvas.DrawText(valStr, w - vw - 2, 10, valFont, valPaint);
 
-        // Recessed hardware fader track
+        // Recessed thin hardware fader track
         float trackLeft = 7f;
         float trackRight = Math.Max(trackLeft + 16f, w - 7f);
         float trackY = 21f;
-        var wellRect = new SKRect(trackLeft, trackY - 2.5f, trackRight, trackY + 2.5f);
+        var wellRect = new SKRect(trackLeft, trackY - 1.5f, trackRight, trackY + 1.5f);
         using var well = new SKPaint { Color = new SKColor(4, 7, 15, 240) };
-        canvas.DrawRoundRect(wellRect, 1f, 1f, well);
-        using var wellRim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 0.8f, Color = new SKColor(148, 163, 184, 46) };
-        canvas.DrawRoundRect(wellRect, 1f, 1f, wellRim);
+        canvas.DrawRect(wellRect, well);
+        using var wellRim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 0.7f, Color = new SKColor(148, 163, 184, 42) };
+        canvas.DrawRect(wellRect, wellRim);
 
         // Subtle tick marks beneath rail
-        using var tickPen = new SKPaint { Color = new SKColor(148, 163, 184, 48), StrokeWidth = 1f };
+        using var tickPen = new SKPaint { Color = new SKColor(148, 163, 184, 45), StrokeWidth = 0.8f };
         for (int i = 0; i <= 10; i++)
         {
             float tx = trackLeft + (trackRight - trackLeft) * (i / 10f);
-            float th = (i % 5 == 0) ? 3.5f : 2f;
-            canvas.DrawLine(tx, trackY + 4.5f, tx, trackY + 4.5f + th, tickPen);
+            float th = (i % 5 == 0) ? 3f : 1.8f;
+            canvas.DrawLine(tx, trackY + 4f, tx, trackY + 4f + th, tickPen);
         }
 
-        // Single-hue Electric Blue tonal bar
+        // Single-hue thin Electric Blue hairline value bar
         float norm = (float)Math.Clamp((_value - Minimum) / Math.Max(1e-9, Maximum - Minimum), 0.0, 1.0);
         float thumbX = trackLeft + norm * (trackRight - trackLeft);
         if (thumbX > trackLeft + 1f)
         {
-            var fillRect = new SKRect(trackLeft + 1, trackY - 1.5f, thumbX, trackY + 1.5f);
+            var fillRect = new SKRect(trackLeft + 1, trackY - 0.8f, thumbX, trackY + 0.8f);
             using var grad = SKShader.CreateLinearGradient(
                 new SKPoint(trackLeft, 0), new SKPoint(trackRight, 0),
                 [SKColor.Parse("#0369A1"), _theme.AccentBlue, SKColor.Parse("#7DD3FC")],
@@ -134,15 +134,15 @@ public sealed class StudioHardwareSliderControl : GpuCanvasBase
 
             if (bloom)
             {
-                using var glow = new SKPaint { Shader = grad, Color = SKColors.White.WithAlpha(135), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.5f) };
+                using var glow = new SKPaint { Shader = grad, Color = SKColors.White.WithAlpha(120), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2f) };
                 canvas.DrawRect(fillRect, glow);
             }
             using var bar = new SKPaint { Shader = grad };
             canvas.DrawRect(fillRect, bar);
         }
 
-        // Compact machined metallic thumb cap with laser yellow centerline
-        var cap = new SKRect(thumbX - 4.5f, trackY - 6.5f, thumbX + 4.5f, trackY + 6.5f);
+        // Compact machined metallic thumb cap with thin 1px yellow centerline
+        var cap = new SKRect(thumbX - 4f, trackY - 6f, thumbX + 4f, trackY + 6f);
         using var capGrad = new SKPaint
         {
             IsAntialias = true,
@@ -150,9 +150,9 @@ public sealed class StudioHardwareSliderControl : GpuCanvasBase
                 [SKColor.Parse("#F1F5F9"), SKColor.Parse("#475569"), SKColor.Parse("#1E293B")], SKShaderTileMode.Clamp)
         };
         canvas.DrawRoundRect(cap, 1.5f, 1.5f, capGrad);
-        using var capBorder = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 0.9f, Color = _dragging ? _theme.AccentYellow : _theme.AccentBlue };
+        using var capBorder = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 0.8f, Color = _dragging ? _theme.AccentYellow : _theme.AccentBlue };
         canvas.DrawRoundRect(cap, 1.5f, 1.5f, capBorder);
-        using var centerLine = new SKPaint { Color = _theme.AccentYellow, StrokeWidth = 1.6f };
-        canvas.DrawLine(thumbX, cap.Top + 2.5f, thumbX, cap.Bottom - 2.5f, centerLine);
+        using var centerLine = new SKPaint { Color = _theme.AccentYellow, StrokeWidth = 1f };
+        canvas.DrawLine(thumbX, cap.Top + 2f, thumbX, cap.Bottom - 2f, centerLine);
     }
 }

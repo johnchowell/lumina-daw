@@ -91,12 +91,12 @@ public sealed class TimelineCanvas : GpuCanvasBase
         using var rulerBg = new SKPaint { Color = new SKColor(8, 12, 26, 232) };
         canvas.DrawRect(rulerRect, rulerBg);
 
-        // Loop range single-hue Electric Blue tonal bracket
+        // Loop range thin hairline Electric Blue bracket
         if (_ui.Project.IsLoopEnabled)
         {
             float lx0 = HeaderWidth + (float)((_ui.Project.LoopStartBeat - scrollBeat) * pxPerBeat);
             float lx1 = HeaderWidth + (float)((_ui.Project.LoopEndBeat - scrollBeat) * pxPerBeat);
-            var loopRect = new SKRect(Math.Max(HeaderWidth, lx0), 3, Math.Min(bounds.Width - 3, lx1), 8);
+            var loopRect = new SKRect(Math.Max(HeaderWidth, lx0), 3, Math.Min(bounds.Width - 3, lx1), 5);
             if (loopRect.Width > 2)
             {
                 using var loopGrad = new SKPaint
@@ -146,9 +146,9 @@ public sealed class TimelineCanvas : GpuCanvasBase
             var hdrRect = new SKRect(6, y0 + 2, HeaderWidth - 5, y1);
             SkiaLightingHelper.DrawGlassCard(canvas, hdrRect, 2f, theme, selected ? accent : null);
 
-            // Crisp 2px neon accent bar on header left edge
+            // Thin 1.5px accent hairline on header left edge
             using var stripe = new SKPaint { Color = accent, IsAntialias = true };
-            canvas.DrawRect(new SKRect(hdrRect.Left + 1, hdrRect.Top + 1, hdrRect.Left + 3.5f, hdrRect.Bottom - 1), stripe);
+            canvas.DrawRect(new SKRect(hdrRect.Left + 0.5f, hdrRect.Top + 1, hdrRect.Left + 2f, hdrRect.Bottom - 1), stripe);
 
             using var titleFont = new SKFont(SKTypeface.Default, 11.5f);
             using var titlePaint = new SKPaint { IsAntialias = true, Color = theme.TextPrimary };
@@ -176,12 +176,12 @@ public sealed class TimelineCanvas : GpuCanvasBase
             if (track is AudioTrackObject at)
             {
                 foreach (var clip in at.Clips)
-                    DrawAudioClip(canvas, clip, y0 + 6, y1 - 4, pxPerBeat, scrollBeat, theme, bloom);
+                    DrawAudioClip(canvas, clip, y0 + 2, y1, pxPerBeat, scrollBeat, theme, bloom);
             }
             else if (track is MidiTrackObject mt)
             {
                 foreach (var clip in mt.Clips)
-                    DrawMidiClip(canvas, clip, y0 + 6, y1 - 4, pxPerBeat, scrollBeat, theme, bloom);
+                    DrawMidiClip(canvas, clip, y0 + 2, y1, pxPerBeat, scrollBeat, theme, bloom);
             }
 
             // Automation curve overlay
@@ -200,8 +200,8 @@ public sealed class TimelineCanvas : GpuCanvasBase
                 {
                     IsAntialias = true,
                     Style = SKPaintStyle.Stroke,
-                    StrokeWidth = 2f,
-                    Color = SKColor.Parse("#FDE047").WithAlpha(210)
+                    StrokeWidth = 1.1f,
+                    Color = theme.AccentYellow.WithAlpha(200)
                 };
                 canvas.DrawPath(path, autoPen);
             }
@@ -215,11 +215,11 @@ public sealed class TimelineCanvas : GpuCanvasBase
         float playX = HeaderWidth + (float)((smoothBeat - scrollBeat) * pxPerBeat);
         if (playX >= HeaderWidth && playX <= bounds.Width - 2)
         {
-            SkiaLightingHelper.DrawEmissiveLine(canvas, new SKPoint(playX, 2), new SKPoint(playX, bounds.Height - 4), theme.AccentYellow, 1.8f, 7f, bloom);
+            SkiaLightingHelper.DrawEmissiveLine(canvas, new SKPoint(playX, 2), new SKPoint(playX, bounds.Height - 4), theme.AccentYellow, 1.1f, 4f, bloom);
             using var head = new SKPath();
-            head.MoveTo(playX - 6, 2);
-            head.LineTo(playX + 6, 2);
-            head.LineTo(playX, 11);
+            head.MoveTo(playX - 4.5f, 2);
+            head.LineTo(playX + 4.5f, 2);
+            head.LineTo(playX, 8.5f);
             head.Close();
             using var headPaint = new SKPaint { IsAntialias = true, Color = theme.AccentYellow };
             canvas.DrawPath(head, headPaint);
@@ -235,17 +235,13 @@ public sealed class TimelineCanvas : GpuCanvasBase
         var rect = new SKRect(x0, y0, x1, y1);
         SKColor accent = SkiaLightingHelper.ParseHex(clip.ColorHex, theme.AccentBlue);
 
-        // Dark translucent clip chassis with subtle 2px colored top accent line
         using var bg = new SKPaint { IsAntialias = true, Color = new SKColor(12, 18, 34, 212) };
         canvas.DrawRoundRect(rect, 2f, 2f, bg);
 
         using var hdrBar = new SKPaint { Color = new SKColor(18, 26, 48, 232) };
-        canvas.DrawRect(new SKRect(rect.Left + 1, rect.Top + 2, rect.Right - 1, rect.Top + 15), hdrBar);
+        canvas.DrawRect(new SKRect(rect.Left + 1, rect.Top + 1, rect.Right - 1, rect.Top + 15), hdrBar);
 
-        using var topAccent = new SKPaint { Color = accent };
-        canvas.DrawRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Top + 2.2f), topAccent);
-
-        using var border = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 0.9f, Color = accent.WithAlpha(110) };
+        using var border = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 0.9f, Color = accent.WithAlpha(140) };
         canvas.DrawRoundRect(rect, 2f, 2f, border);
 
         // GPU Mipmapped Waveform
@@ -255,7 +251,7 @@ public sealed class TimelineCanvas : GpuCanvasBase
             float halfH = (rect.Height - 19) * 0.45f;
             int widthPx = Math.Max(1, (int)rect.Width);
             int step = Math.Max(1, widthPx / 260);
-            using var wavePen = new SKPaint { IsAntialias = true, StrokeWidth = Math.Max(1.1f, step * 0.85f), Color = accent.WithAlpha(220) };
+            using var wavePen = new SKPaint { IsAntialias = true, StrokeWidth = Math.Max(1.0f, step * 0.75f), Color = accent.WithAlpha(220) };
 
             for (int px = 0; px < widthPx; px += step)
             {
@@ -270,7 +266,7 @@ public sealed class TimelineCanvas : GpuCanvasBase
         using var font = new SKFont(SKTypeface.Default, 9.5f);
         using var txt = new SKPaint { IsAntialias = true, Color = theme.TextPrimary };
         string badge = clip.ClipEffects.Count > 0 ? $" [FX:{clip.ClipEffects.Count}]" : "";
-        canvas.DrawText(clip.Name + badge, rect.Left + 6, rect.Top + 12, font, txt);
+        canvas.DrawText(clip.Name + badge, rect.Left + 6, rect.Top + 11.5f, font, txt);
     }
 
     private static void DrawMidiClip(SKCanvas canvas, MidiClipObject clip, float y0, float y1, float pxPerBeat, double scrollBeat, ThemePaletteObject theme, bool bloom)
@@ -284,12 +280,9 @@ public sealed class TimelineCanvas : GpuCanvasBase
         canvas.DrawRoundRect(rect, 2f, 2f, bg);
 
         using var hdrBar = new SKPaint { Color = new SKColor(18, 26, 48, 232) };
-        canvas.DrawRect(new SKRect(rect.Left + 1, rect.Top + 2, rect.Right - 1, rect.Top + 15), hdrBar);
+        canvas.DrawRect(new SKRect(rect.Left + 1, rect.Top + 1, rect.Right - 1, rect.Top + 15), hdrBar);
 
-        using var topAccent = new SKPaint { Color = accent };
-        canvas.DrawRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Top + 2.2f), topAccent);
-
-        using var border = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 0.9f, Color = accent.WithAlpha(110) };
+        using var border = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 0.9f, Color = accent.WithAlpha(140) };
         canvas.DrawRoundRect(rect, 2f, 2f, border);
 
         if (clip.Notes.Count > 0)
@@ -310,14 +303,14 @@ public sealed class TimelineCanvas : GpuCanvasBase
                     float nx1 = HeaderWidth + (float)((Math.Min(clip.EndBeat, ns + n.LengthBeats) - scrollBeat) * pxPerBeat);
                     float normY = (float)(n.Pitch - minP) / Math.Max(1, maxP - minP);
                     float ny = (rect.Bottom - 5) - normY * (rect.Height - 23);
-                    canvas.DrawRect(new SKRect(nx0, ny - 2f, Math.Max(nx0 + 3f, nx1), ny + 2f), notePaint);
+                    canvas.DrawRect(new SKRect(nx0, ny - 1.5f, Math.Max(nx0 + 3f, nx1), ny + 1.5f), notePaint);
                 }
             }
         }
 
         using var font = new SKFont(SKTypeface.Default, 9.5f);
         using var txt = new SKPaint { IsAntialias = true, Color = theme.TextPrimary };
-        canvas.DrawText($"{clip.Name} ({clip.Notes.Count} notes)", rect.Left + 6, rect.Top + 12, font, txt);
+        canvas.DrawText($"{clip.Name} ({clip.Notes.Count} notes)", rect.Left + 6, rect.Top + 11.5f, font, txt);
     }
 
     private static void DrawSmallPill(SKCanvas canvas, SKRect r, string label, SKColor bg, bool lit)

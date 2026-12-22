@@ -103,9 +103,9 @@ public sealed class MixerCanvas : GpuCanvasBase
             SKColor accent = SkiaLightingHelper.ParseHex(ch.ColorHex, theme.AccentBlue);
             SkiaLightingHelper.DrawGlassCard(canvas, card, 2f, theme, selected ? accent : null);
 
-            // Subtle 2.5px top accent line
+            // Thin 1px top accent hairline
             using var bar = new SKPaint { IsAntialias = true, Color = accent };
-            canvas.DrawRect(new SKRect(card.Left + 1, card.Top + 1, card.Right - 1, card.Top + 3.5f), bar);
+            canvas.DrawLine(card.Left + 1, card.Top + 1, card.Right - 1, card.Top + 1, bar);
 
             // Track name
             string shortName = ch.Name.Length > 12 ? ch.Name[..12] : ch.Name;
@@ -133,17 +133,17 @@ public sealed class MixerCanvas : GpuCanvasBase
             float faderBottom = Math.Max(faderTop + 90f, card.Bottom - 34f);
             float faderX = card.Left + 26f;
 
-            var groove = new SKRect(faderX - 2.5f, faderTop, faderX + 2.5f, faderBottom);
+            var groove = new SKRect(faderX - 1.5f, faderTop, faderX + 1.5f, faderBottom);
             using var groovePaint = new SKPaint { Color = new SKColor(4, 7, 15, 240), IsAntialias = true };
             canvas.DrawRect(groove, groovePaint);
 
             float volNorm = (float)Math.Clamp((ch.VolumeDb + 48.0) / 54.0, 0.0, 1.0);
             float capY = faderBottom - volNorm * (faderBottom - faderTop);
 
-            SkiaLightingHelper.DrawEmissiveLine(canvas, new SKPoint(faderX, faderBottom), new SKPoint(faderX, capY), accent, 2.2f, 3.5f, bloom);
+            SkiaLightingHelper.DrawEmissiveLine(canvas, new SKPoint(faderX, faderBottom), new SKPoint(faderX, capY), accent, 1.3f, 2.5f, bloom);
 
-            // Sharp machined metallic fader cap
-            var capRect = new SKRect(faderX - 14, capY - 8, faderX + 14, capY + 8);
+            // Sharp machined metallic fader cap with thin 1px centerline
+            var capRect = new SKRect(faderX - 13, capY - 7, faderX + 13, capY + 7);
             using var capGrad = new SKPaint
             {
                 IsAntialias = true,
@@ -154,7 +154,7 @@ public sealed class MixerCanvas : GpuCanvasBase
             canvas.DrawRoundRect(capRect, 1.5f, 1.5f, capGrad);
             using var capRim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 0.8f, Color = accent.WithAlpha(165) };
             canvas.DrawRoundRect(capRect, 1.5f, 1.5f, capRim);
-            using var capLine = new SKPaint { Color = theme.AccentYellow, StrokeWidth = 1.8f };
+            using var capLine = new SKPaint { Color = theme.AccentYellow, StrokeWidth = 1f };
             canvas.DrawLine(capRect.Left + 3, capY, capRect.Right - 3, capY, capLine);
 
             // Dual LED Meters beside fader

@@ -23,14 +23,14 @@ public static class PanelFactory
 
     public static StackPanel CreateSectionHeader(string title, string accentHex = "#00B4FF")
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(0, 0, 0, 4) };
-        row.Children.Add(new Border { Width = 2, Height = 11, Background = Brush.Parse(accentHex), VerticalAlignment = VerticalAlignment.Center });
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 5, Margin = new Thickness(0, 0, 0, 4) };
+        row.Children.Add(new Border { Width = 1, Height = 10, Background = Brush.Parse(accentHex), VerticalAlignment = VerticalAlignment.Center });
         row.Children.Add(new TextBlock
         {
             Text = title.ToUpperInvariant(),
             FontSize = 10,
-            FontWeight = FontWeight.Bold,
-            LetterSpacing = 1.4,
+            FontWeight = FontWeight.SemiBold,
+            LetterSpacing = 1.3,
             Foreground = Brush.Parse("#CBD5E1"),
             VerticalAlignment = VerticalAlignment.Center
         });
@@ -152,7 +152,7 @@ public static class PanelFactory
 
             if (fx is not null)
             {
-                body.Children.Add(new Border { Height = 1, Background = Brush.Parse("#3300B4FF"), Margin = new Thickness(0, 4) });
+                body.Children.Add(new Border { Height = 1, Background = Brush.Parse("#2264748B"), Margin = new Thickness(0, 3) });
                 body.Children.Add(CreateSectionHeader($"Wrapper: {fx.Name}", "#FFD60A"));
 
                 var dryWetSlider = new StudioHardwareSliderControl(ui.Theme, "Dry / Wet Mix", 0.0, 1.0, fx.DryWet, v => $"{v * 100:F0}%");
@@ -211,7 +211,7 @@ public static class PanelFactory
                 morphSlider.ValueChanged += v => fx.MorphAB(v);
                 body.Children.Add(morphSlider);
 
-                body.Children.Add(new Border { Height = 1, Background = Brush.Parse("#33FF2E97"), Margin = new Thickness(0, 4) });
+                body.Children.Add(new Border { Height = 1, Background = Brush.Parse("#2264748B"), Margin = new Thickness(0, 3) });
                 body.Children.Add(CreateSectionHeader($"Modulators ({track.Modulators.Count})", "#00B4FF"));
                 foreach (var mod in track.Modulators)
                 {
@@ -344,7 +344,7 @@ public static class PanelFactory
         actions.Children.Add(stemBtn);
         actions.Children.Add(dawProjBtn);
 
-        var stack = new StackPanel { Spacing = 5, MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
+        var stack = new StackPanel { Spacing = 5, Width = 720, HorizontalAlignment = HorizontalAlignment.Left };
         stack.Children.Add(CreateSectionHeader("Audiophile Mastering & Multi-Format Export Suite", "#FFD60A"));
         stack.Children.Add(grid);
         stack.Children.Add(normToggle);
