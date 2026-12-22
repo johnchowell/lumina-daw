@@ -21,18 +21,16 @@
 
           <!-- Brand & Transport Controls -->
           <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-            <Border Background="#FF0B1224" BorderBrush="#3364748B" BorderThickness="1" CornerRadius="2" Padding="9,3" Margin="0,0,4,0">
+            <Border BorderBrush="#3364748B" BorderThickness="1" CornerRadius="2" Padding="9,3" Margin="0,0,4,0">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+                  <GradientStop Color="#FF131F3A" Offset="0" />
+                  <GradientStop Color="#FF090F1E" Offset="1" />
+                </LinearGradientBrush>
+              </Border.Background>
               <StackPanel Spacing="2">
                 <TextBlock Text="LUMINA DAW" FontWeight="Bold" FontSize="11.5" Foreground="#F8FAFC" LetterSpacing="1.6" />
-                <Border Height="2">
-                  <Border.Background>
-                    <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,0%">
-                      <GradientStop Color="#00B4FF" Offset="0" />
-                      <GradientStop Color="#FF2E97" Offset="0.55" />
-                      <GradientStop Color="#FFD60A" Offset="1" />
-                    </LinearGradientBrush>
-                  </Border.Background>
-                </Border>
+                <Border Height="2" Background="#FF00B4FF" />
               </StackPanel>
             </Border>
 

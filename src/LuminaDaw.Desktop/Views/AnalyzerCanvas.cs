@@ -100,7 +100,7 @@ public sealed class AnalyzerCanvas : GpuCanvasBase
             StrokeWidth = 1.6f,
             Shader = SKShader.CreateLinearGradient(
                 new SKPoint(specRect.Left, 0), new SKPoint(specRect.Right, 0),
-                [theme.AccentBlue, theme.AccentPink, theme.AccentYellow], SKShaderTileMode.Clamp)
+                [SKColor.Parse("#0284C7"), theme.AccentBlue, SKColor.Parse("#7DD3FC")], SKShaderTileMode.Clamp)
         };
         canvas.DrawPath(linePath, stroke);
 

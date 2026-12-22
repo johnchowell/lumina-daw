@@ -121,7 +121,7 @@ public sealed class StudioHardwareSliderControl : GpuCanvasBase
             canvas.DrawLine(tx, trackY + 4.5f, tx, trackY + 4.5f + th, tickPen);
         }
 
-        // Subtle accented thin value bar (Blue -> Pink -> Yellow hairline)
+        // Single-hue Electric Blue tonal bar
         float norm = (float)Math.Clamp((_value - Minimum) / Math.Max(1e-9, Maximum - Minimum), 0.0, 1.0);
         float thumbX = trackLeft + norm * (trackRight - trackLeft);
         if (thumbX > trackLeft + 1f)
@@ -129,8 +129,8 @@ public sealed class StudioHardwareSliderControl : GpuCanvasBase
             var fillRect = new SKRect(trackLeft + 1, trackY - 1.5f, thumbX, trackY + 1.5f);
             using var grad = SKShader.CreateLinearGradient(
                 new SKPoint(trackLeft, 0), new SKPoint(trackRight, 0),
-                [_theme.AccentBlue, _theme.AccentPink, _theme.AccentYellow],
-                [0f, 0.68f, 1f], SKShaderTileMode.Clamp);
+                [SKColor.Parse("#0369A1"), _theme.AccentBlue, SKColor.Parse("#7DD3FC")],
+                [0f, 0.7f, 1f], SKShaderTileMode.Clamp);
 
             if (bloom)
             {

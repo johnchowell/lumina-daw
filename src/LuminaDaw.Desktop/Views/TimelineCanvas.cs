@@ -91,19 +91,19 @@ public sealed class TimelineCanvas : GpuCanvasBase
         using var rulerBg = new SKPaint { Color = new SKColor(8, 12, 26, 232) };
         canvas.DrawRect(rulerRect, rulerBg);
 
-        // Loop range glowing Blue -> Pink -> Yellow bracket
+        // Loop range single-hue Electric Blue tonal bracket
         if (_ui.Project.IsLoopEnabled)
         {
             float lx0 = HeaderWidth + (float)((_ui.Project.LoopStartBeat - scrollBeat) * pxPerBeat);
             float lx1 = HeaderWidth + (float)((_ui.Project.LoopEndBeat - scrollBeat) * pxPerBeat);
-            var loopRect = new SKRect(Math.Max(HeaderWidth, lx0), 3, Math.Min(bounds.Width - 3, lx1), 9);
+            var loopRect = new SKRect(Math.Max(HeaderWidth, lx0), 3, Math.Min(bounds.Width - 3, lx1), 8);
             if (loopRect.Width > 2)
             {
                 using var loopGrad = new SKPaint
                 {
                     Shader = SKShader.CreateLinearGradient(
                         new SKPoint(loopRect.Left, 0), new SKPoint(loopRect.Right, 0),
-                        [theme.AccentBlue, theme.AccentPink, theme.AccentYellow], SKShaderTileMode.Clamp)
+                        [SKColor.Parse("#0284C7"), theme.AccentBlue, SKColor.Parse("#7DD3FC")], SKShaderTileMode.Clamp)
                 };
                 canvas.DrawRect(loopRect, loopGrad);
             }

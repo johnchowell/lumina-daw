@@ -14,15 +14,19 @@
 
     <!-- Tight machined dark studio panel -->
     <Style Selector="Border.glass-panel">
-      <Setter Property="Background" Value="#E00A1020" />
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#E60E162B" Offset="0" />
+          <GradientStop Color="#EC080D1B" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
       <Setter Property="BorderBrush" Value="#2A38BDF8" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="2" />
     </Style>
 
-    <!-- Active primary button: clean dark slate + crisp white text + subtle solid Electric Blue accent border -->
+    <!-- Active primary button: single-hue blue tonal gradient + crisp blue bottom accent -->
     <Style Selector="Button.accent-btn">
-      <Setter Property="Background" Value="#FF16233E" />
       <Setter Property="Foreground" Value="#F8FAFC" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="FontSize" Value="10.5" />
@@ -30,15 +34,25 @@
       <Setter Property="BorderThickness" Value="1,1,1,2" />
       <Setter Property="BorderBrush" Value="#FF00B4FF" />
       <Setter Property="Padding" Value="9,4" />
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#FF1E355E" Offset="0" />
+          <GradientStop Color="#FF11203D" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
     </Style>
     <Style Selector="Button.accent-btn:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#FF1E3054" />
       <Setter Property="BorderBrush" Value="#FF38BDF8" />
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#FF27457A" Offset="0" />
+          <GradientStop Color="#FF162A50" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
     </Style>
 
-    <!-- Secondary highlight button (Yellow hairline accent, dark surface, crisp readable text) -->
+    <!-- Yellow accent button: single-hue warm dark tonal gradient + yellow hairline accent -->
     <Style Selector="Button.yellow-btn">
-      <Setter Property="Background" Value="#FF181F33" />
       <Setter Property="Foreground" Value="#FFD60A" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="FontSize" Value="10.5" />
@@ -46,27 +60,42 @@
       <Setter Property="BorderThickness" Value="1,1,1,2" />
       <Setter Property="BorderBrush" Value="#CCFFD60A" />
       <Setter Property="Padding" Value="8,4" />
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#FF292414" Offset="0" />
+          <GradientStop Color="#FF17140C" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
     </Style>
     <Style Selector="Button.yellow-btn:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#FF222B44" />
       <Setter Property="BorderBrush" Value="#FFFFD60A" />
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#FF38311B" Offset="0" />
+          <GradientStop Color="#FF1F1B10" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
     </Style>
 
-    <!-- Pink alert / record accent button -->
+    <!-- Pink alert / record button: single-hue rose dark tonal gradient + pink hairline accent -->
     <Style Selector="Button.pink-btn">
-      <Setter Property="Background" Value="#FF1E1428" />
-      <Setter Property="Foreground" Value="#FF6BB6" />
+      <Setter Property="Foreground" Value="#FF7CC0" />
       <Setter Property="FontWeight" Value="SemiBold" />
       <Setter Property="FontSize" Value="10.5" />
       <Setter Property="CornerRadius" Value="2" />
       <Setter Property="BorderThickness" Value="1,1,1,2" />
       <Setter Property="BorderBrush" Value="#DDFF2E97" />
       <Setter Property="Padding" Value="8,4" />
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#FF2D1426" Offset="0" />
+          <GradientStop Color="#FF190B16" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
     </Style>
 
-    <!-- Standard dark hardware button -->
+    <!-- Standard dark hardware button: subtle single-hue slate vertical sheen -->
     <Style Selector="Button.ghost-btn">
-      <Setter Property="Background" Value="#D80D1529" />
       <Setter Property="Foreground" Value="#C8D6EA" />
       <Setter Property="BorderBrush" Value="#2C64748B" />
       <Setter Property="BorderThickness" Value="1" />
@@ -74,24 +103,45 @@
       <Setter Property="FontSize" Value="10.5" />
       <Setter Property="FontWeight" Value="Medium" />
       <Setter Property="Padding" Value="8,4" />
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#E0141E36" Offset="0" />
+          <GradientStop Color="#E80B1122" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
     </Style>
     <Style Selector="Button.ghost-btn:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#EE162340" />
       <Setter Property="BorderBrush" Value="#8800B4FF" />
       <Setter Property="Foreground" Value="#F8FAFC" />
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#F01C2B4D" Offset="0" />
+          <GradientStop Color="#F2101A32" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
     </Style>
 
     <!-- Compact sample rack row -->
     <Style Selector="Button.sample-item">
-      <Setter Property="Background" Value="#C80C1224" />
       <Setter Property="BorderBrush" Value="#2464748B" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="2" />
       <Setter Property="Padding" Value="7,4" />
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#D6111930" Offset="0" />
+          <GradientStop Color="#DC0A1020" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
     </Style>
     <Style Selector="Button.sample-item:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#EE14203C" />
       <Setter Property="BorderBrush" Value="#AA00B4FF" />
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#EE182647" Offset="0" />
+          <GradientStop Color="#F0101A33" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
     </Style>
 
     <!-- Compact recessed LCD text input -->

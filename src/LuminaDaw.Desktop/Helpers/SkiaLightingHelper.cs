@@ -79,7 +79,8 @@ public static class SkiaLightingHelper
         };
         canvas.DrawRoundRect(rr, fill);
 
-        // Subtle 1px top hairline accent edge
+        // Subtle 1px single-hue top specular edge
+        SKColor rimAccent = accentTint ?? theme.AccentBlue;
         using var topSpecular = new SKPaint
         {
             IsAntialias = true,
@@ -87,7 +88,7 @@ public static class SkiaLightingHelper
             Shader = SKShader.CreateLinearGradient(
                 new SKPoint(rect.Left, rect.Top),
                 new SKPoint(rect.Right, rect.Top),
-                [accentTint?.WithAlpha(130) ?? theme.AccentBlue.WithAlpha(68), theme.AccentPink.WithAlpha(48), theme.AccentYellow.WithAlpha(34)],
+                [rimAccent.WithAlpha(115), rimAccent.WithAlpha(24)],
                 SKShaderTileMode.Clamp)
         };
         canvas.DrawLine(rect.Left + r, rect.Top + 0.5f, rect.Right - r, rect.Top + 0.5f, topSpecular);
@@ -139,11 +140,13 @@ public static class SkiaLightingHelper
         if (fillH > 1f)
         {
             var litRect = new SKRect(rect.Left + 1, rect.Bottom - fillH, rect.Right - 1, rect.Bottom - 1);
+            // Single-hue blue tonal gradient for signal level; hot pink strictly for peak clip zone
+            SKColor topCol = clamped > 0.88f ? SKColor.Parse("#FF2E97") : SKColor.Parse("#38BDF8");
             using var shader = SKShader.CreateLinearGradient(
                 new SKPoint(rect.Left, rect.Bottom),
                 new SKPoint(rect.Left, rect.Top),
-                [SKColor.Parse("#00B4FF"), SKColor.Parse("#FF2E97"), SKColor.Parse("#FFD60A")],
-                [0.0f, 0.62f, 1.0f],
+                [SKColor.Parse("#0369A1"), SKColor.Parse("#00B4FF"), topCol],
+                [0.0f, 0.72f, 1.0f],
                 SKShaderTileMode.Clamp);
 
             if (enableBloom && clamped > 0.14f)
