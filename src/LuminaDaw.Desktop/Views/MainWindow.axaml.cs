@@ -99,12 +99,18 @@ public partial class MainWindow : Window
     private void RefreshHeaderControls()
     {
         PlayBtn.Content = _ui.Transport.IsPlaying ? "PAUSE" : "PLAY";
-        RecBtn.Classes.Set("accent-btn", _ui.Transport.IsRecording);
-        LoopBtn.Classes.Set("accent-btn", _ui.Project.IsLoopEnabled);
+        RecBtn.Classes.Set("pink-btn", _ui.Transport.IsRecording);
+        RecBtn.Classes.Set("ghost-btn", !_ui.Transport.IsRecording);
+        LoopBtn.Classes.Set("yellow-btn", _ui.Project.IsLoopEnabled);
+        LoopBtn.Classes.Set("ghost-btn", !_ui.Project.IsLoopEnabled);
         ClickBtn.Classes.Set("accent-btn", _ui.Transport.MetronomeEnabled);
-        MonoBtn.Classes.Set("accent-btn", _ui.Project.MasterBus.MonoCheck);
-        DimBtn.Classes.Set("accent-btn", _ui.Project.MasterBus.DimActive);
+        ClickBtn.Classes.Set("ghost-btn", !_ui.Transport.MetronomeEnabled);
+        MonoBtn.Classes.Set("yellow-btn", _ui.Project.MasterBus.MonoCheck);
+        MonoBtn.Classes.Set("ghost-btn", !_ui.Project.MasterBus.MonoCheck);
+        DimBtn.Classes.Set("pink-btn", _ui.Project.MasterBus.DimActive);
+        DimBtn.Classes.Set("ghost-btn", !_ui.Project.MasterBus.DimActive);
         RefBtn.Classes.Set("accent-btn", _ui.Project.MasterBus.ReferenceSolo);
+        RefBtn.Classes.Set("ghost-btn", !_ui.Project.MasterBus.ReferenceSolo);
         FxTierBtn.Content = $"FX: {_ui.Theme.EffectsTier.ToString().ToUpperInvariant()}";
 
         BpmText.Text = $"{_ui.Project.Bpm:F1} BPM";

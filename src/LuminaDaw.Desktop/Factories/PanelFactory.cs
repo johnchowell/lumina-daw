@@ -17,21 +17,21 @@ public static class PanelFactory
     public static Border CreateGlassBox(Control child, Thickness? padding = null) => new()
     {
         Classes = { "glass-panel" },
-        Padding = padding ?? new Thickness(10),
+        Padding = padding ?? new Thickness(8),
         Child = child
     };
 
     public static StackPanel CreateSectionHeader(string title, string accentHex = "#00B4FF")
     {
-        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Margin = new Thickness(0, 0, 0, 6) };
-        row.Children.Add(new Border { Width = 3, Height = 12, Background = Brush.Parse(accentHex), VerticalAlignment = VerticalAlignment.Center });
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6, Margin = new Thickness(0, 0, 0, 4) };
+        row.Children.Add(new Border { Width = 2, Height = 11, Background = Brush.Parse(accentHex), VerticalAlignment = VerticalAlignment.Center });
         row.Children.Add(new TextBlock
         {
             Text = title.ToUpperInvariant(),
-            FontSize = 10.5,
+            FontSize = 10,
             FontWeight = FontWeight.Bold,
-            LetterSpacing = 1.5,
-            Foreground = Brush.Parse(accentHex),
+            LetterSpacing = 1.4,
+            Foreground = Brush.Parse("#CBD5E1"),
             VerticalAlignment = VerticalAlignment.Center
         });
         return row;
@@ -40,7 +40,7 @@ public static class PanelFactory
     /// <summary>Builds the Left SiQL Sample & Preset Library Browser panel.</summary>
     public static Control CreateSampleBrowserPanel(StudioUiController ui)
     {
-        var listPanel = new StackPanel { Spacing = 5 };
+        var listPanel = new StackPanel { Spacing = 3 };
         var searchBox = new TextBox { Watermark = "FILTER SIQL ASSETS...", Classes = { "studio-input" } };
         var catSelector = new StudioSelectorControl(
             ui.Theme,
@@ -90,20 +90,20 @@ public static class PanelFactory
         addMidiBtn.Click += (_, _) => ui.ProjectCtrl.AddMidiTrack();
 
         var root = new DockPanel { LastChildFill = true };
-        var top = new StackPanel { Spacing = 7 };
+        var top = new StackPanel { Spacing = 5 };
         top.Children.Add(CreateSectionHeader("SiQL Sample Rack", "#00B4FF"));
         top.Children.Add(searchBox);
         top.Children.Add(catSelector);
         DockPanel.SetDock(top, Dock.Top);
 
-        var bottom = new StackPanel { Spacing = 5, Margin = new Thickness(0, 8, 0, 0) };
+        var bottom = new StackPanel { Spacing = 4, Margin = new Thickness(0, 6, 0, 0) };
         bottom.Children.Add(addAudioBtn);
         bottom.Children.Add(addMidiBtn);
         DockPanel.SetDock(bottom, Dock.Bottom);
 
         root.Children.Add(top);
         root.Children.Add(bottom);
-        root.Children.Add(new ScrollViewer { Content = listPanel, Margin = new Thickness(0, 7, 0, 0) });
+        root.Children.Add(new ScrollViewer { Content = listPanel, Margin = new Thickness(0, 5, 0, 0) });
 
         return CreateGlassBox(root);
     }
@@ -111,7 +111,7 @@ public static class PanelFactory
     /// <summary>Builds the Right Inspector with custom hardware toggles, faders, and LCD rack selectors.</summary>
     public static Control CreateInspectorPanel(StudioUiController ui)
     {
-        var body = new StackPanel { Spacing = 8 };
+        var body = new StackPanel { Spacing = 5 };
 
         void Rebuild()
         {
@@ -344,7 +344,7 @@ public static class PanelFactory
         actions.Children.Add(stemBtn);
         actions.Children.Add(dawProjBtn);
 
-        var stack = new StackPanel { Spacing = 8, MaxWidth = 780, HorizontalAlignment = HorizontalAlignment.Left };
+        var stack = new StackPanel { Spacing = 5, MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
         stack.Children.Add(CreateSectionHeader("Audiophile Mastering & Multi-Format Export Suite", "#FFD60A"));
         stack.Children.Add(grid);
         stack.Children.Add(normToggle);
@@ -354,9 +354,9 @@ public static class PanelFactory
         stack.Children.Add(ddpToggle);
         stack.Children.Add(isrcRow);
         stack.Children.Add(actions);
-        stack.Children.Add(CreateGlassBox(outputLog, new Thickness(10)));
+        stack.Children.Add(CreateGlassBox(outputLog, new Thickness(8)));
 
-        return CreateGlassBox(new ScrollViewer { Content = stack }, new Thickness(16));
+        return CreateGlassBox(new ScrollViewer { Content = stack }, new Thickness(12));
     }
 
     /// <summary>Builds the Git-Style Project Version Control, Diff, and Persistent Branching Undo Panel.</summary>

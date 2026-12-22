@@ -38,7 +38,7 @@ public sealed class StudioLedToggleControl : GpuCanvasBase
         Label = label;
         _isChecked = initial;
         AccentColor = accent ?? theme.AccentPink;
-        Height = 28;
+        Height = 24;
         Cursor = new Cursor(StandardCursorType.Hand);
     }
 
@@ -107,12 +107,12 @@ public sealed class StudioLedToggleControl : GpuCanvasBase
         }
 
         // Uppercase studio label
-        using var labelFont = new SKFont(SKTypeface.Default, 10.8f);
+        using var labelFont = new SKFont(SKTypeface.Default, 10f);
         using var labelPaint = new SKPaint { IsAntialias = true, Color = _isChecked ? _theme.TextPrimary : _theme.TextMuted };
-        canvas.DrawText(Label, 19, bounds.MidY + 3.8f, labelFont, labelPaint);
+        canvas.DrawText(Label, 17, bounds.MidY + 3.5f, labelFont, labelPaint);
 
         // Right hardware state badge (ON / OFF)
-        var badgeRect = new SKRect(bounds.Width - 36, 5, bounds.Width - 6, bounds.Height - 5);
+        var badgeRect = new SKRect(bounds.Width - 34, 4, bounds.Width - 5, bounds.Height - 4);
         using var badgeBg = new SKPaint { Color = _isChecked ? AccentColor.WithAlpha(42) : new SKColor(5, 9, 18, 220) };
         canvas.DrawRoundRect(badgeRect, 1.5f, 1.5f, badgeBg);
         using var badgeRim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 0.8f, Color = _isChecked ? AccentColor : new SKColor(100, 116, 139, 70) };

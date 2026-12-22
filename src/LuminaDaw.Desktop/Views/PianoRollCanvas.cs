@@ -181,16 +181,14 @@ public sealed class PianoRollCanvas : GpuCanvasBase
                 float y0 = TopHeader + row * RowH + 1.5f;
                 var nRect = new SKRect(x0, y0, Math.Max(x0 + 8f, x1 - 1f), y0 + RowH - 3f);
 
-                using var nGrad = new SKPaint
-                {
-                    IsAntialias = true,
-                    Shader = SKShader.CreateLinearGradient(
-                        new SKPoint(nRect.Left, nRect.Top), new SKPoint(nRect.Right, nRect.Bottom),
-                        [theme.AccentBlue, theme.AccentPink], SKShaderTileMode.Clamp)
-                };
-                canvas.DrawRoundRect(nRect, 1.5f, 1.5f, nGrad);
+                // Clean dark slate note with Electric Blue border + Hot Pink attack accent
+                using var nFill = new SKPaint { IsAntialias = true, Color = new SKColor(22, 38, 72, 235) };
+                canvas.DrawRoundRect(nRect, 1.5f, 1.5f, nFill);
 
-                using var rim = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1f, Color = theme.AccentYellow.WithAlpha(200) };
+                using var atkBar = new SKPaint { Color = theme.AccentPink };
+                canvas.DrawRect(new SKRect(nRect.Left, nRect.Top, nRect.Left + 3f, nRect.Bottom), atkBar);
+
+                using var rim = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1f, Color = theme.AccentBlue };
                 canvas.DrawRoundRect(nRect, 1.5f, 1.5f, rim);
 
                 // Inline MPE Pitch Curve drawn directly across note bar

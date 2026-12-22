@@ -15,9 +15,9 @@ public sealed class TimelineCanvas : GpuCanvasBase
 {
     private readonly StudioUiController _ui;
     private readonly SpringStateObject _playheadSpring = new(0.0);
-    private const float HeaderWidth = 216f;
-    private const float RulerHeight = 34f;
-    private const float TrackHeight = 84f;
+    private const float HeaderWidth = 192f;
+    private const float RulerHeight = 26f;
+    private const float TrackHeight = 68f;
 
     public TimelineCanvas(StudioUiController ui)
     {
@@ -48,11 +48,11 @@ public sealed class TimelineCanvas : GpuCanvasBase
                 // Quick M / S buttons inside track header
                 float relX = (float)pt.X;
                 float relY = (float)(pt.Y - RulerHeight - trackIdx * TrackHeight);
-                if (relY >= 46 && relY <= 68)
+                if (relY >= 38 && relY <= 58)
                 {
-                    if (relX >= 14 && relX <= 42) { track.IsMuted = !track.IsMuted; _ui.SetStatus($"{track.Name} Mute: {track.IsMuted}"); }
-                    else if (relX >= 48 && relX <= 76) { track.IsSolo = !track.IsSolo; _ui.SetStatus($"{track.Name} Solo: {track.IsSolo}"); }
-                    else if (relX >= 82 && relX <= 116) { track.IsArmed = !track.IsArmed; _ui.SetStatus($"{track.Name} Arm: {track.IsArmed}"); }
+                    if (relX >= 12 && relX <= 38) { track.IsMuted = !track.IsMuted; _ui.SetStatus($"{track.Name} Mute: {track.IsMuted}"); }
+                    else if (relX >= 42 && relX <= 68) { track.IsSolo = !track.IsSolo; _ui.SetStatus($"{track.Name} Solo: {track.IsSolo}"); }
+                    else if (relX >= 72 && relX <= 108) { track.IsArmed = !track.IsArmed; _ui.SetStatus($"{track.Name} Arm: {track.IsArmed}"); }
                 }
             }
             else if (e.ClickCount >= 2 && track is MidiTrackObject)
@@ -146,22 +146,22 @@ public sealed class TimelineCanvas : GpuCanvasBase
             var hdrRect = new SKRect(6, y0 + 2, HeaderWidth - 5, y1);
             SkiaLightingHelper.DrawGlassCard(canvas, hdrRect, 2f, theme, selected ? accent : null);
 
-            // Crisp neon bar on header left edge
+            // Crisp 2px neon accent bar on header left edge
             using var stripe = new SKPaint { Color = accent, IsAntialias = true };
-            canvas.DrawRect(new SKRect(hdrRect.Left + 1, hdrRect.Top + 1, hdrRect.Left + 5, hdrRect.Bottom - 1), stripe);
+            canvas.DrawRect(new SKRect(hdrRect.Left + 1, hdrRect.Top + 1, hdrRect.Left + 3.5f, hdrRect.Bottom - 1), stripe);
 
-            using var titleFont = new SKFont(SKTypeface.Default, 12f);
+            using var titleFont = new SKFont(SKTypeface.Default, 11.5f);
             using var titlePaint = new SKPaint { IsAntialias = true, Color = theme.TextPrimary };
-            canvas.DrawText(track.Name, hdrRect.Left + 13, hdrRect.Top + 20, titleFont, titlePaint);
+            canvas.DrawText(track.Name, hdrRect.Left + 11, hdrRect.Top + 17, titleFont, titlePaint);
 
-            using var subFont = new SKFont(SKTypeface.Default, 9.5f);
+            using var subFont = new SKFont(SKTypeface.Default, 9f);
             using var subPaint = new SKPaint { IsAntialias = true, Color = theme.TextMuted };
-            canvas.DrawText($"{track.TrackKind.ToUpperInvariant()} | {track.VolumeDb:+0.0;-0.0;0.0} dB | {track.Effects.Count} FX", hdrRect.Left + 13, hdrRect.Top + 35, subFont, subPaint);
+            canvas.DrawText($"{track.TrackKind.ToUpperInvariant()} | {track.VolumeDb:+0.0;-0.0;0.0} dB | {track.Effects.Count} FX", hdrRect.Left + 11, hdrRect.Top + 30, subFont, subPaint);
 
-            // Sharp M / S / ARM hardware LED buttons
-            DrawSmallPill(canvas, new SKRect(14, y0 + 46, 40, y0 + 66), "M", track.IsMuted ? theme.AccentYellow : new SKColor(22, 32, 56, 220), track.IsMuted);
-            DrawSmallPill(canvas, new SKRect(45, y0 + 46, 71, y0 + 66), "S", track.IsSolo ? theme.AccentBlue : new SKColor(22, 32, 56, 220), track.IsSolo);
-            DrawSmallPill(canvas, new SKRect(76, y0 + 46, 114, y0 + 66), "ARM", track.IsArmed ? theme.AccentPink : new SKColor(22, 32, 56, 220), track.IsArmed);
+            // Compact M / S / ARM hardware LED buttons
+            DrawSmallPill(canvas, new SKRect(12, y0 + 38, 36, y0 + 56), "M", track.IsMuted ? theme.AccentYellow : new SKColor(20, 29, 52, 230), track.IsMuted);
+            DrawSmallPill(canvas, new SKRect(40, y0 + 38, 64, y0 + 56), "S", track.IsSolo ? theme.AccentBlue : new SKColor(20, 29, 52, 230), track.IsSolo);
+            DrawSmallPill(canvas, new SKRect(68, y0 + 38, 102, y0 + 56), "ARM", track.IsArmed ? theme.AccentPink : new SKColor(20, 29, 52, 230), track.IsArmed);
 
             // Mini Dual LED Meter inside header right
             float mL = (float)Math.Clamp(track.PeakLeft, 0.0, 1.0);
@@ -235,30 +235,27 @@ public sealed class TimelineCanvas : GpuCanvasBase
         var rect = new SKRect(x0, y0, x1, y1);
         SKColor accent = SkiaLightingHelper.ParseHex(clip.ColorHex, theme.AccentBlue);
 
-        using var bg = new SKPaint
-        {
-            IsAntialias = true,
-            Shader = SKShader.CreateLinearGradient(
-                new SKPoint(rect.Left, rect.Top), new SKPoint(rect.Left, rect.Bottom),
-                [accent.WithAlpha(78), accent.WithAlpha(20)], SKShaderTileMode.Clamp)
-        };
+        // Dark translucent clip chassis with subtle 2px colored top accent line
+        using var bg = new SKPaint { IsAntialias = true, Color = new SKColor(12, 18, 34, 212) };
         canvas.DrawRoundRect(rect, 2f, 2f, bg);
 
-        // Crisp 16px clip header strip
-        using var hdrBar = new SKPaint { Color = accent.WithAlpha(115) };
-        canvas.DrawRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Top + 16), hdrBar);
+        using var hdrBar = new SKPaint { Color = new SKColor(18, 26, 48, 232) };
+        canvas.DrawRect(new SKRect(rect.Left + 1, rect.Top + 2, rect.Right - 1, rect.Top + 15), hdrBar);
 
-        using var border = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.1f, Color = accent.WithAlpha(210) };
+        using var topAccent = new SKPaint { Color = accent };
+        canvas.DrawRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Top + 2.2f), topAccent);
+
+        using var border = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 0.9f, Color = accent.WithAlpha(110) };
         canvas.DrawRoundRect(rect, 2f, 2f, border);
 
         // GPU Mipmapped Waveform
         if (clip.Buffer is { FrameCount: > 0 } buf)
         {
-            float midY = (rect.Top + 17 + rect.Bottom) * 0.5f;
-            float halfH = (rect.Height - 20) * 0.46f;
+            float midY = (rect.Top + 16 + rect.Bottom) * 0.5f;
+            float halfH = (rect.Height - 19) * 0.45f;
             int widthPx = Math.Max(1, (int)rect.Width);
             int step = Math.Max(1, widthPx / 260);
-            using var wavePen = new SKPaint { IsAntialias = true, StrokeWidth = Math.Max(1.2f, step * 0.85f), Color = accent.WithAlpha(240) };
+            using var wavePen = new SKPaint { IsAntialias = true, StrokeWidth = Math.Max(1.1f, step * 0.85f), Color = accent.WithAlpha(220) };
 
             for (int px = 0; px < widthPx; px += step)
             {
@@ -270,8 +267,8 @@ public sealed class TimelineCanvas : GpuCanvasBase
             }
         }
 
-        using var font = new SKFont(SKTypeface.Default, 10f);
-        using var txt = new SKPaint { IsAntialias = true, Color = SKColor.Parse("#050814") };
+        using var font = new SKFont(SKTypeface.Default, 9.5f);
+        using var txt = new SKPaint { IsAntialias = true, Color = theme.TextPrimary };
         string badge = clip.ClipEffects.Count > 0 ? $" [FX:{clip.ClipEffects.Count}]" : "";
         canvas.DrawText(clip.Name + badge, rect.Left + 6, rect.Top + 12, font, txt);
     }
@@ -283,19 +280,16 @@ public sealed class TimelineCanvas : GpuCanvasBase
         var rect = new SKRect(x0, y0, x1, y1);
         SKColor accent = SkiaLightingHelper.ParseHex(clip.ColorHex, theme.AccentPink);
 
-        using var bg = new SKPaint
-        {
-            IsAntialias = true,
-            Shader = SKShader.CreateLinearGradient(
-                new SKPoint(rect.Left, rect.Top), new SKPoint(rect.Left, rect.Bottom),
-                [accent.WithAlpha(72), accent.WithAlpha(18)], SKShaderTileMode.Clamp)
-        };
+        using var bg = new SKPaint { IsAntialias = true, Color = new SKColor(12, 18, 34, 212) };
         canvas.DrawRoundRect(rect, 2f, 2f, bg);
 
-        using var hdrBar = new SKPaint { Color = accent.WithAlpha(115) };
-        canvas.DrawRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Top + 16), hdrBar);
+        using var hdrBar = new SKPaint { Color = new SKColor(18, 26, 48, 232) };
+        canvas.DrawRect(new SKRect(rect.Left + 1, rect.Top + 2, rect.Right - 1, rect.Top + 15), hdrBar);
 
-        using var border = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.1f, Color = accent.WithAlpha(205) };
+        using var topAccent = new SKPaint { Color = accent };
+        canvas.DrawRect(new SKRect(rect.Left, rect.Top, rect.Right, rect.Top + 2.2f), topAccent);
+
+        using var border = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 0.9f, Color = accent.WithAlpha(110) };
         canvas.DrawRoundRect(rect, 2f, 2f, border);
 
         if (clip.Notes.Count > 0)
@@ -305,7 +299,7 @@ public sealed class TimelineCanvas : GpuCanvasBase
             double loopLen = clip.IsLoopEnabled && clip.LoopLengthBeats > 0.25 ? clip.LoopLengthBeats : clip.LengthBeats;
             int reps = Math.Max(1, (int)Math.Ceiling(clip.LengthBeats / loopLen));
 
-            using var notePaint = new SKPaint { IsAntialias = true, Color = SKColors.White.WithAlpha(225) };
+            using var notePaint = new SKPaint { IsAntialias = true, Color = accent.WithAlpha(225) };
             for (int r = 0; r < reps; r++)
             {
                 foreach (var n in clip.Notes)
@@ -315,14 +309,14 @@ public sealed class TimelineCanvas : GpuCanvasBase
                     float nx0 = HeaderWidth + (float)((ns - scrollBeat) * pxPerBeat);
                     float nx1 = HeaderWidth + (float)((Math.Min(clip.EndBeat, ns + n.LengthBeats) - scrollBeat) * pxPerBeat);
                     float normY = (float)(n.Pitch - minP) / Math.Max(1, maxP - minP);
-                    float ny = (rect.Bottom - 6) - normY * (rect.Height - 25);
-                    canvas.DrawRect(new SKRect(nx0, ny - 2.2f, Math.Max(nx0 + 3f, nx1), ny + 2.2f), notePaint);
+                    float ny = (rect.Bottom - 5) - normY * (rect.Height - 23);
+                    canvas.DrawRect(new SKRect(nx0, ny - 2f, Math.Max(nx0 + 3f, nx1), ny + 2f), notePaint);
                 }
             }
         }
 
-        using var font = new SKFont(SKTypeface.Default, 10f);
-        using var txt = new SKPaint { IsAntialias = true, Color = SKColor.Parse("#050814") };
+        using var font = new SKFont(SKTypeface.Default, 9.5f);
+        using var txt = new SKPaint { IsAntialias = true, Color = theme.TextPrimary };
         canvas.DrawText($"{clip.Name} ({clip.Notes.Count} notes)", rect.Left + 6, rect.Top + 12, font, txt);
     }
 

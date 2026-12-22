@@ -50,7 +50,7 @@ public sealed class StudioHardwareSliderControl : GpuCanvasBase
         DefaultValue = initial;
         _value = Math.Clamp(initial, min, max);
         ValueFormatter = formatter ?? (v => $"{v * 100:F0}%");
-        Height = 40;
+        Height = 32;
         Cursor = new Cursor(StandardCursorType.Hand);
     }
 
@@ -92,57 +92,57 @@ public sealed class StudioHardwareSliderControl : GpuCanvasBase
         float w = bounds.Width;
 
         // Top parameter label & neon readout
-        using var lblFont = new SKFont(SKTypeface.Default, 10f);
+        using var lblFont = new SKFont(SKTypeface.Default, 9.5f);
         using var lblPaint = new SKPaint { IsAntialias = true, Color = _theme.TextMuted };
-        canvas.DrawText(Label.ToUpperInvariant(), 2, 11, lblFont, lblPaint);
+        canvas.DrawText(Label.ToUpperInvariant(), 2, 10, lblFont, lblPaint);
 
         string valStr = ValueFormatter(_value);
-        using var valFont = new SKFont(SKTypeface.Default, 10.5f);
-        using var valPaint = new SKPaint { IsAntialias = true, Color = _theme.AccentYellow, TextSize = 10.5f };
+        using var valFont = new SKFont(SKTypeface.Default, 10f);
+        using var valPaint = new SKPaint { IsAntialias = true, Color = _theme.AccentYellow, TextSize = 10f };
         float vw = valPaint.MeasureText(valStr);
-        canvas.DrawText(valStr, w - vw - 2, 11, valFont, valPaint);
+        canvas.DrawText(valStr, w - vw - 2, 10, valFont, valPaint);
 
         // Recessed hardware fader track
-        float trackLeft = 8f;
-        float trackRight = Math.Max(trackLeft + 16f, w - 8f);
-        float trackY = 26f;
-        var wellRect = new SKRect(trackLeft, trackY - 3.5f, trackRight, trackY + 3.5f);
+        float trackLeft = 7f;
+        float trackRight = Math.Max(trackLeft + 16f, w - 7f);
+        float trackY = 21f;
+        var wellRect = new SKRect(trackLeft, trackY - 2.5f, trackRight, trackY + 2.5f);
         using var well = new SKPaint { Color = new SKColor(4, 7, 15, 240) };
-        canvas.DrawRoundRect(wellRect, 1.5f, 1.5f, well);
-        using var wellRim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 0.8f, Color = new SKColor(148, 163, 184, 52) };
-        canvas.DrawRoundRect(wellRect, 1.5f, 1.5f, wellRim);
+        canvas.DrawRoundRect(wellRect, 1f, 1f, well);
+        using var wellRim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 0.8f, Color = new SKColor(148, 163, 184, 46) };
+        canvas.DrawRoundRect(wellRect, 1f, 1f, wellRim);
 
         // Subtle tick marks beneath rail
-        using var tickPen = new SKPaint { Color = new SKColor(148, 163, 184, 55), StrokeWidth = 1f };
+        using var tickPen = new SKPaint { Color = new SKColor(148, 163, 184, 48), StrokeWidth = 1f };
         for (int i = 0; i <= 10; i++)
         {
             float tx = trackLeft + (trackRight - trackLeft) * (i / 10f);
-            float th = (i % 5 == 0) ? 4f : 2.5f;
-            canvas.DrawLine(tx, trackY + 6f, tx, trackY + 6f + th, tickPen);
+            float th = (i % 5 == 0) ? 3.5f : 2f;
+            canvas.DrawLine(tx, trackY + 4.5f, tx, trackY + 4.5f + th, tickPen);
         }
 
-        // Illuminated Blue -> Pink -> Yellow value bar
+        // Subtle accented thin value bar (Blue -> Pink -> Yellow hairline)
         float norm = (float)Math.Clamp((_value - Minimum) / Math.Max(1e-9, Maximum - Minimum), 0.0, 1.0);
         float thumbX = trackLeft + norm * (trackRight - trackLeft);
         if (thumbX > trackLeft + 1f)
         {
-            var fillRect = new SKRect(trackLeft + 1, trackY - 2.2f, thumbX, trackY + 2.2f);
+            var fillRect = new SKRect(trackLeft + 1, trackY - 1.5f, thumbX, trackY + 1.5f);
             using var grad = SKShader.CreateLinearGradient(
                 new SKPoint(trackLeft, 0), new SKPoint(trackRight, 0),
                 [_theme.AccentBlue, _theme.AccentPink, _theme.AccentYellow],
-                [0f, 0.65f, 1f], SKShaderTileMode.Clamp);
+                [0f, 0.68f, 1f], SKShaderTileMode.Clamp);
 
             if (bloom)
             {
-                using var glow = new SKPaint { Shader = grad, MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4f) };
+                using var glow = new SKPaint { Shader = grad, Color = SKColors.White.WithAlpha(135), MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 2.5f) };
                 canvas.DrawRect(fillRect, glow);
             }
             using var bar = new SKPaint { Shader = grad };
             canvas.DrawRect(fillRect, bar);
         }
 
-        // Sharp machined metallic thumb cap with laser yellow centerline
-        var cap = new SKRect(thumbX - 5.5f, trackY - 8.5f, thumbX + 5.5f, trackY + 8.5f);
+        // Compact machined metallic thumb cap with laser yellow centerline
+        var cap = new SKRect(thumbX - 4.5f, trackY - 6.5f, thumbX + 4.5f, trackY + 6.5f);
         using var capGrad = new SKPaint
         {
             IsAntialias = true,

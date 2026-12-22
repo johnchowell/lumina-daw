@@ -27,14 +27,14 @@ public static class SkiaLightingHelper
         float t = (float)timeSec * 0.42f;
         float boost = 0.50f + 0.40f * Math.Clamp(audioEnergy, 0f, 1f);
 
-        byte alphaBlue = (byte)Math.Clamp(112f * boost, 20f, 185f);
-        byte alphaPink = (byte)Math.Clamp(102f * boost, 20f, 175f);
-        byte alphaYellow = (byte)Math.Clamp(64f * boost, 14f, 120f);
+        byte alphaBlue = (byte)Math.Clamp(48f * boost, 10f, 82f);
+        byte alphaPink = (byte)Math.Clamp(40f * boost, 8f, 70f);
+        byte alphaYellow = (byte)Math.Clamp(26f * boost, 6f, 48f);
 
-        // Animated Blue / Pink / Yellow studio light wash
-        DrawLightOrb(canvas, new SKPoint(w * (0.16f + 0.08f * MathF.Sin(t)), h * (0.18f + 0.06f * MathF.Cos(t * 0.8f))), MathF.Max(w, h) * 0.46f, theme.AccentBlue.WithAlpha(alphaBlue));
-        DrawLightOrb(canvas, new SKPoint(w * (0.84f + 0.07f * MathF.Cos(t * 0.7f)), h * (0.28f + 0.08f * MathF.Sin(t * 0.9f))), MathF.Max(w, h) * 0.45f, theme.AccentPink.WithAlpha(alphaPink));
-        DrawLightOrb(canvas, new SKPoint(w * (0.50f + 0.14f * MathF.Sin(t * 0.55f)), h * (0.88f + 0.05f * MathF.Cos(t * 1.1f))), MathF.Max(w, h) * 0.36f, theme.AccentYellow.WithAlpha(alphaYellow));
+        // Subtle Blue / Pink / Yellow studio ambient wash
+        DrawLightOrb(canvas, new SKPoint(w * (0.16f + 0.08f * MathF.Sin(t)), h * (0.18f + 0.06f * MathF.Cos(t * 0.8f))), MathF.Max(w, h) * 0.42f, theme.AccentBlue.WithAlpha(alphaBlue));
+        DrawLightOrb(canvas, new SKPoint(w * (0.84f + 0.07f * MathF.Cos(t * 0.7f)), h * (0.28f + 0.08f * MathF.Sin(t * 0.9f))), MathF.Max(w, h) * 0.40f, theme.AccentPink.WithAlpha(alphaPink));
+        DrawLightOrb(canvas, new SKPoint(w * (0.50f + 0.14f * MathF.Sin(t * 0.55f)), h * (0.88f + 0.05f * MathF.Cos(t * 1.1f))), MathF.Max(w, h) * 0.34f, theme.AccentYellow.WithAlpha(alphaYellow));
     }
 
     private static void DrawLightOrb(SKCanvas canvas, SKPoint center, float radius, SKColor color)
@@ -79,7 +79,7 @@ public static class SkiaLightingHelper
         };
         canvas.DrawRoundRect(rr, fill);
 
-        // Crisp 1px top specular light edge
+        // Subtle 1px top hairline accent edge
         using var topSpecular = new SKPaint
         {
             IsAntialias = true,
@@ -87,7 +87,7 @@ public static class SkiaLightingHelper
             Shader = SKShader.CreateLinearGradient(
                 new SKPoint(rect.Left, rect.Top),
                 new SKPoint(rect.Right, rect.Top),
-                [accentTint?.WithAlpha(165) ?? theme.AccentBlue.WithAlpha(110), theme.AccentPink.WithAlpha(85), theme.AccentYellow.WithAlpha(55)],
+                [accentTint?.WithAlpha(130) ?? theme.AccentBlue.WithAlpha(68), theme.AccentPink.WithAlpha(48), theme.AccentYellow.WithAlpha(34)],
                 SKShaderTileMode.Clamp)
         };
         canvas.DrawLine(rect.Left + r, rect.Top + 0.5f, rect.Right - r, rect.Top + 0.5f, topSpecular);
