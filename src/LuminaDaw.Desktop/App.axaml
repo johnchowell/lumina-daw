@@ -7,64 +7,113 @@
     <FluentTheme />
 
     <Style Selector="Window">
-      <Setter Property="Background" Value="#060812" />
+      <Setter Property="Background" Value="#050814" />
       <Setter Property="Foreground" Value="#F1F5F9" />
       <Setter Property="FontFamily" Value="Inter, Segoe UI, SF Pro Display, sans-serif" />
     </Style>
 
+    <!-- Sharp machined studio chassis panel (2px radius, hairline blue specular border) -->
     <Style Selector="Border.glass-panel">
-      <Setter Property="Background" Value="#B40E1428" />
-      <Setter Property="BorderBrush" Value="#2DFFFFFF" />
+      <Setter Property="Background" Value="#D00A1022" />
+      <Setter Property="BorderBrush" Value="#4400B4FF" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="10" />
+      <Setter Property="CornerRadius" Value="2" />
     </Style>
 
+    <!-- Sharp hardware primary button (Electric Blue -> Hot Pink neon sheen) -->
     <Style Selector="Button.accent-btn">
-      <Setter Property="Foreground" Value="#040814" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="FontSize" Value="11.5" />
-      <Setter Property="CornerRadius" Value="7" />
-      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="Foreground" Value="#040712" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="BorderBrush" Value="#88FFD60A" />
+      <Setter Property="Padding" Value="11,5" />
       <Setter Property="Background">
         <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
-          <GradientStop Color="#22D3EE" Offset="0" />
-          <GradientStop Color="#818CF8" Offset="0.55" />
-          <GradientStop Color="#C084FC" Offset="1" />
+          <GradientStop Color="#00B4FF" Offset="0" />
+          <GradientStop Color="#FF2E97" Offset="0.72" />
+          <GradientStop Color="#FFD60A" Offset="1" />
         </LinearGradientBrush>
       </Setter>
     </Style>
 
-    <Style Selector="Button.ghost-btn">
-      <Setter Property="Background" Value="#88161F38" />
-      <Setter Property="Foreground" Value="#E2E8F0" />
-      <Setter Property="BorderBrush" Value="#2894A3B8" />
+    <!-- Sharp hardware yellow-highlight active mode button -->
+    <Style Selector="Button.yellow-btn">
+      <Setter Property="Foreground" Value="#040712" />
+      <Setter Property="FontWeight" Value="Bold" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="CornerRadius" Value="2" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="7" />
-      <Setter Property="FontSize" Value="11.5" />
-      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="BorderBrush" Value="#FFFFE566" />
+      <Setter Property="Padding" Value="10,5" />
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
+          <GradientStop Color="#FFD60A" Offset="0" />
+          <GradientStop Color="#F59E0B" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+
+    <!-- Machined dark hardware button -->
+    <Style Selector="Button.ghost-btn">
+      <Setter Property="Background" Value="#CC0E1730" />
+      <Setter Property="Foreground" Value="#DCE7F7" />
+      <Setter Property="BorderBrush" Value="#3894A3B8" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="Padding" Value="10,5" />
     </Style>
     <Style Selector="Button.ghost-btn:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#CC243259" />
-      <Setter Property="BorderBrush" Value="#8822D3EE" />
+      <Setter Property="Background" Value="#EE17264D" />
+      <Setter Property="BorderBrush" Value="#AA00B4FF" />
     </Style>
 
+    <!-- Sharp sample rack item -->
     <Style Selector="Button.sample-item">
-      <Setter Property="Background" Value="#66121A33" />
-      <Setter Property="BorderBrush" Value="#2294A3B8" />
+      <Setter Property="Background" Value="#AA0C1328" />
+      <Setter Property="BorderBrush" Value="#2A00B4FF" />
       <Setter Property="BorderThickness" Value="1" />
-      <Setter Property="CornerRadius" Value="7" />
-      <Setter Property="Padding" Value="9,6" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="Padding" Value="8,5" />
     </Style>
     <Style Selector="Button.sample-item:pointerover /template/ ContentPresenter">
-      <Setter Property="Background" Value="#AA1E2B52" />
-      <Setter Property="BorderBrush" Value="#88A855F7" />
+      <Setter Property="Background" Value="#DD162347" />
+      <Setter Property="BorderBrush" Value="#CCFF2E97" />
     </Style>
 
+    <!-- Sharp recessed LCD text input -->
     <Style Selector="TextBox.studio-input">
-      <Setter Property="Background" Value="#990A0F20" />
-      <Setter Property="BorderBrush" Value="#3394A3B8" />
-      <Setter Property="CornerRadius" Value="7" />
-      <Setter Property="FontSize" Value="12" />
+      <Setter Property="Background" Value="#E6050914" />
+      <Setter Property="Foreground" Value="#F1F5F9" />
+      <Setter Property="BorderBrush" Value="#4000B4FF" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="2" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="Padding" Value="8,5" />
+      <Setter Property="MinHeight" Value="28" />
+    </Style>
+    <Style Selector="TextBox.studio-input:focus /template/ Border#PART_BorderElement">
+      <Setter Property="BorderBrush" Value="#FFFF2E97" />
+      <Setter Property="Background" Value="#FF070C1B" />
+    </Style>
+
+    <!-- Popup option row for custom hardware dropdown -->
+    <Style Selector="Button.popup-option">
+      <Setter Property="Background" Value="Transparent" />
+      <Setter Property="Foreground" Value="#DCE7F7" />
+      <Setter Property="BorderThickness" Value="0" />
+      <Setter Property="CornerRadius" Value="1" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="Padding" Value="10,6" />
+      <Setter Property="HorizontalAlignment" Value="Stretch" />
+      <Setter Property="HorizontalContentAlignment" Value="Left" />
+    </Style>
+    <Style Selector="Button.popup-option:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#CC1D2F5E" />
+      <Setter Property="Foreground" Value="#FFD60A" />
     </Style>
   </Application.Styles>
 </Application>

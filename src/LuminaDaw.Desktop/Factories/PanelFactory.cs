@@ -5,47 +5,53 @@ using Avalonia.Media;
 using LuminaDaw.Core.Factories;
 using LuminaDaw.Core.Objects;
 using LuminaDaw.Desktop.Controllers;
+using LuminaDaw.Desktop.Views.Controls;
 
 namespace LuminaDaw.Desktop.Factories;
 
 /// <summary>
-/// Factory building slim, reusable glassmorphic studio panels (Inspector, SiQL Browser, Export Suite, Git Versioning, Drivers).
+/// Factory building sharp hardware-styled studio panels using custom GPU controls (zero stock checkboxes/dropdowns/sliders).
 /// </summary>
 public static class PanelFactory
 {
     public static Border CreateGlassBox(Control child, Thickness? padding = null) => new()
     {
         Classes = { "glass-panel" },
-        Padding = padding ?? new Thickness(12),
+        Padding = padding ?? new Thickness(10),
         Child = child
     };
 
-    public static TextBlock CreateSectionHeader(string title) => new()
+    public static StackPanel CreateSectionHeader(string title, string accentHex = "#00B4FF")
     {
-        Text = title.ToUpperInvariant(),
-        FontSize = 11,
-        FontWeight = FontWeight.SemiBold,
-        LetterSpacing = 1.4,
-        Foreground = Brush.Parse("#38BDF8"),
-        Margin = new Thickness(0, 0, 0, 8)
-    };
+        var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 7, Margin = new Thickness(0, 0, 0, 6) };
+        row.Children.Add(new Border { Width = 3, Height = 12, Background = Brush.Parse(accentHex), VerticalAlignment = VerticalAlignment.Center });
+        row.Children.Add(new TextBlock
+        {
+            Text = title.ToUpperInvariant(),
+            FontSize = 10.5,
+            FontWeight = FontWeight.Bold,
+            LetterSpacing = 1.5,
+            Foreground = Brush.Parse(accentHex),
+            VerticalAlignment = VerticalAlignment.Center
+        });
+        return row;
+    }
 
     /// <summary>Builds the Left SiQL Sample & Preset Library Browser panel.</summary>
     public static Control CreateSampleBrowserPanel(StudioUiController ui)
     {
-        var listPanel = new StackPanel { Spacing = 6 };
-        var searchBox = new TextBox { Watermark = "Search SiQL samples & presets...", Classes = { "studio-input" } };
-        var catBox = new ComboBox
-        {
-            ItemsSource = new[] { "All", "Drums", "Bass", "Synths", "FX", "Imported" },
-            SelectedIndex = 0,
-            HorizontalAlignment = HorizontalAlignment.Stretch
-        };
+        var listPanel = new StackPanel { Spacing = 5 };
+        var searchBox = new TextBox { Watermark = "FILTER SIQL ASSETS...", Classes = { "studio-input" } };
+        var catSelector = new StudioSelectorControl(
+            ui.Theme,
+            ["All", "Drums", "Bass", "Synths", "FX", "Imported"],
+            initialIndex: 0,
+            prefixLabel: "Category");
 
         void RefreshList()
         {
             ui.LibraryCtrl.SearchQuery = searchBox.Text ?? string.Empty;
-            ui.LibraryCtrl.ActiveCategory = catBox.SelectedItem?.ToString() ?? "All";
+            ui.LibraryCtrl.ActiveCategory = catSelector.SelectedItem ?? "All";
             listPanel.Children.Clear();
             foreach (var entry in ui.LibraryCtrl.QuerySamples())
             {
@@ -56,10 +62,11 @@ public static class PanelFactory
                     HorizontalContentAlignment = HorizontalAlignment.Left,
                     Content = new StackPanel
                     {
+                        Spacing = 2,
                         Children =
                         {
-                            new TextBlock { Text = entry.Name, FontWeight = FontWeight.SemiBold, FontSize = 12, Foreground = Brush.Parse("#F1F5F9") },
-                            new TextBlock { Text = $"{entry.Category} | {entry.Bpm:F0} BPM | {entry.MusicalKey}", FontSize = 10, Foreground = Brush.Parse("#94A3B8") }
+                            new TextBlock { Text = entry.Name, FontWeight = FontWeight.SemiBold, FontSize = 11.5, Foreground = Brush.Parse("#F1F5F9") },
+                            new TextBlock { Text = $"{entry.Category.ToUpperInvariant()}  |  {entry.Bpm:F0} BPM  |  {entry.MusicalKey}", FontSize = 9.5, Foreground = Brush.Parse("#8EA2C2") }
                         }
                     }
                 };
@@ -73,38 +80,38 @@ public static class PanelFactory
         }
 
         searchBox.TextChanged += (_, _) => RefreshList();
-        catBox.SelectionChanged += (_, _) => RefreshList();
+        catSelector.SelectionChanged += (_, _) => RefreshList();
         RefreshList();
 
-        var addAudioBtn = new Button { Content = "+ Audio Track", Classes = { "accent-btn" }, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var addAudioBtn = new Button { Content = "+ AUDIO TRACK", Classes = { "accent-btn" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
         addAudioBtn.Click += (_, _) => ui.ProjectCtrl.AddAudioTrack();
 
-        var addMidiBtn = new Button { Content = "+ MIDI Synth Track", Classes = { "ghost-btn" }, HorizontalAlignment = HorizontalAlignment.Stretch };
+        var addMidiBtn = new Button { Content = "+ MIDI SYNTH TRACK", Classes = { "ghost-btn" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
         addMidiBtn.Click += (_, _) => ui.ProjectCtrl.AddMidiTrack();
 
         var root = new DockPanel { LastChildFill = true };
-        var top = new StackPanel { Spacing = 8 };
-        top.Children.Add(CreateSectionHeader("SiQL Sample Library"));
+        var top = new StackPanel { Spacing = 7 };
+        top.Children.Add(CreateSectionHeader("SiQL Sample Rack", "#00B4FF"));
         top.Children.Add(searchBox);
-        top.Children.Add(catBox);
+        top.Children.Add(catSelector);
         DockPanel.SetDock(top, Dock.Top);
 
-        var bottom = new StackPanel { Spacing = 6, Margin = new Thickness(0, 10, 0, 0) };
+        var bottom = new StackPanel { Spacing = 5, Margin = new Thickness(0, 8, 0, 0) };
         bottom.Children.Add(addAudioBtn);
         bottom.Children.Add(addMidiBtn);
         DockPanel.SetDock(bottom, Dock.Bottom);
 
         root.Children.Add(top);
         root.Children.Add(bottom);
-        root.Children.Add(new ScrollViewer { Content = listPanel, Margin = new Thickness(0, 8, 0, 0) });
+        root.Children.Add(new ScrollViewer { Content = listPanel, Margin = new Thickness(0, 7, 0, 0) });
 
         return CreateGlassBox(root);
     }
 
-    /// <summary>Builds the Right Inspector with Universal Plugin Wrapper controls (Dry/Wet, Delta Solo, Auto-Gain, Oversampling, A/B Morph) and Modulators.</summary>
+    /// <summary>Builds the Right Inspector with custom hardware toggles, faders, and LCD rack selectors.</summary>
     public static Control CreateInspectorPanel(StudioUiController ui)
     {
-        var body = new StackPanel { Spacing = 10 };
+        var body = new StackPanel { Spacing = 8 };
 
         void Rebuild()
         {
@@ -112,130 +119,118 @@ public static class PanelFactory
             var track = ui.ProjectCtrl.SelectedTrack ?? ui.Project.MasterBus;
             var fx = ui.ProjectCtrl.SelectedEffect ?? track.Effects.FirstOrDefault();
 
-            body.Children.Add(CreateSectionHeader($"Track: {track.Name}"));
+            body.Children.Add(CreateSectionHeader($"Track: {track.Name}", "#FF2E97"));
 
-            // FX Rack Chain buttons
             var fxList = new WrapPanel { Orientation = Orientation.Horizontal };
             foreach (var node in track.Effects)
             {
                 bool active = fx?.Id == node.Id;
                 var chip = new Button
                 {
-                    Content = node.IsBypassed ? $"{node.Name} (OFF)" : node.Name,
-                    Classes = { active ? "accent-btn" : "ghost-btn" },
-                    Margin = new Thickness(0, 0, 6, 6),
-                    Padding = new Thickness(8, 4)
+                    Content = node.IsBypassed ? $"{node.Name} [BYP]" : node.Name.ToUpperInvariant(),
+                    Classes = { active ? "yellow-btn" : "ghost-btn" },
+                    Margin = new Thickness(0, 0, 5, 5),
+                    Padding = new Thickness(8, 4),
+                    FontSize = 10
                 };
                 chip.Click += (_, _) => ui.ProjectCtrl.SelectEffect(node);
                 fxList.Children.Add(chip);
             }
             body.Children.Add(fxList);
 
-            // Insert new FX selector
-            var addFxCombo = new ComboBox
+            var insertSelector = new StudioSelectorControl(
+                ui.Theme,
+                EffectFactory.AvailableEffects,
+                initialIndex: -1,
+                placeholder: "+ INSERT BUILT-IN DSP");
+            insertSelector.SelectionChanged += (fxName, _) =>
             {
-                ItemsSource = EffectFactory.AvailableEffects,
-                PlaceholderText = "+ Insert Built-In FX...",
-                HorizontalAlignment = HorizontalAlignment.Stretch
+                ui.ProjectCtrl.AddEffectToSelectedTrack(fxName);
+                ui.SetStatus($"Inserted {fxName} on {track.Name}");
             };
-            addFxCombo.SelectionChanged += (_, _) =>
-            {
-                if (addFxCombo.SelectedItem is string fxName)
-                {
-                    ui.ProjectCtrl.AddEffectToSelectedTrack(fxName);
-                    ui.SetStatus($"Inserted {fxName} on {track.Name}");
-                }
-            };
-            body.Children.Add(addFxCombo);
+            body.Children.Add(insertSelector);
 
             if (fx is not null)
             {
-                body.Children.Add(new Separator { Background = Brush.Parse("#1E293B"), Margin = new Thickness(0, 4) });
-                body.Children.Add(CreateSectionHeader($"Universal Wrapper: {fx.Name}"));
+                body.Children.Add(new Border { Height = 1, Background = Brush.Parse("#3300B4FF"), Margin = new Thickness(0, 4) });
+                body.Children.Add(CreateSectionHeader($"Wrapper: {fx.Name}", "#FFD60A"));
 
-                var dryWetLabel = new TextBlock { Text = $"Dry / Wet Mix: {fx.DryWet * 100:F0}%", FontSize = 11, Foreground = Brush.Parse("#CBD5E1") };
-                var dryWetSlider = new Slider { Minimum = 0, Maximum = 1, Value = fx.DryWet };
-                dryWetSlider.PropertyChanged += (_, e) =>
-                {
-                    if (e.Property == Slider.ValueProperty)
-                    {
-                        fx.DryWet = dryWetSlider.Value;
-                        dryWetLabel.Text = $"Dry / Wet Mix: {fx.DryWet * 100:F0}%";
-                    }
-                };
-                body.Children.Add(dryWetLabel);
+                var dryWetSlider = new StudioHardwareSliderControl(ui.Theme, "Dry / Wet Mix", 0.0, 1.0, fx.DryWet, v => $"{v * 100:F0}%");
+                dryWetSlider.ValueChanged += v => fx.DryWet = v;
                 body.Children.Add(dryWetSlider);
 
-                var deltaCheck = new CheckBox { Content = "Delta / Null Solo (Hear Difference)", IsChecked = fx.DeltaSolo };
-                deltaCheck.IsCheckedChanged += (_, _) => { fx.DeltaSolo = deltaCheck.IsChecked == true; ui.SetStatus($"{fx.Name} Delta Solo: {fx.DeltaSolo}"); };
+                var deltaToggle = new StudioLedToggleControl(ui.Theme, "DELTA / NULL SOLO", fx.DeltaSolo, ui.Theme.AccentYellow);
+                deltaToggle.CheckedChanged += on => { fx.DeltaSolo = on; ui.SetStatus($"{fx.Name} Delta Solo: {on}"); };
 
-                var autoGainCheck = new CheckBox { Content = "Loudness-Matched Auto-Gain", IsChecked = fx.AutoGainMatch };
-                autoGainCheck.IsCheckedChanged += (_, _) => { fx.AutoGainMatch = autoGainCheck.IsChecked == true; ui.SetStatus($"{fx.Name} Auto-Gain: {fx.AutoGainMatch}"); };
+                var autoGainToggle = new StudioLedToggleControl(ui.Theme, "AUTO-GAIN MATCH", fx.AutoGainMatch, ui.Theme.AccentBlue);
+                autoGainToggle.CheckedChanged += on => { fx.AutoGainMatch = on; ui.SetStatus($"{fx.Name} Auto-Gain: {on}"); };
 
-                var bypassCheck = new CheckBox { Content = "Bypass Effect", IsChecked = fx.IsBypassed };
-                bypassCheck.IsCheckedChanged += (_, _) => { fx.IsBypassed = bypassCheck.IsChecked == true; ui.SetStatus($"{fx.Name} Bypass: {fx.IsBypassed}"); };
+                var bypassToggle = new StudioLedToggleControl(ui.Theme, "BYPASS PROCESSOR", fx.IsBypassed, ui.Theme.AccentPink);
+                bypassToggle.CheckedChanged += on => { fx.IsBypassed = on; ui.SetStatus($"{fx.Name} Bypass: {on}"); };
 
-                body.Children.Add(deltaCheck);
-                body.Children.Add(autoGainCheck);
-                body.Children.Add(bypassCheck);
+                body.Children.Add(deltaToggle);
+                body.Children.Add(autoGainToggle);
+                body.Children.Add(bypassToggle);
 
-                var osBox = new ComboBox
+                var osSelector = new StudioSelectorControl(
+                    ui.Theme,
+                    ["1x Native", "2x Linear", "4x Precision", "8x Mastering"],
+                    fx.OversamplingFactor switch { 2 => 1, 4 => 2, 8 => 3, _ => 0 },
+                    prefixLabel: "Oversample");
+                osSelector.SelectionChanged += (_, idx) =>
                 {
-                    ItemsSource = new[] { "Oversampling: 1x (Native)", "Oversampling: 2x", "Oversampling: 4x", "Oversampling: 8x" },
-                    SelectedIndex = fx.OversamplingFactor switch { 2 => 1, 4 => 2, 8 => 3, _ => 0 },
-                    HorizontalAlignment = HorizontalAlignment.Stretch
-                };
-                osBox.SelectionChanged += (_, _) =>
-                {
-                    fx.OversamplingFactor = osBox.SelectedIndex switch { 1 => 2, 2 => 4, 3 => 8, _ => 1 };
+                    fx.OversamplingFactor = idx switch { 1 => 2, 2 => 4, 3 => 8, _ => 1 };
                     ui.SetStatus($"{fx.Name} Oversampling: {fx.OversamplingFactor}x");
                 };
-                body.Children.Add(osBox);
+                body.Children.Add(osSelector);
 
-                var chModeBox = new ComboBox
+                var modeNames = Enum.GetNames<EffectChannelMode>();
+                var chSelector = new StudioSelectorControl(
+                    ui.Theme,
+                    modeNames,
+                    Array.IndexOf(modeNames, fx.ChannelMode.ToString()),
+                    prefixLabel: "Routing");
+                chSelector.SelectionChanged += (name, _) =>
                 {
-                    ItemsSource = Enum.GetNames<EffectChannelMode>(),
-                    SelectedItem = fx.ChannelMode.ToString(),
-                    HorizontalAlignment = HorizontalAlignment.Stretch
-                };
-                chModeBox.SelectionChanged += (_, _) =>
-                {
-                    if (chModeBox.SelectedItem is string s && Enum.TryParse<EffectChannelMode>(s, out var m))
+                    if (Enum.TryParse<EffectChannelMode>(name, out var m))
                         fx.ChannelMode = m;
                 };
-                body.Children.Add(chModeBox);
+                body.Children.Add(chSelector);
 
-                // A/B Preset Morph
-                var abRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 6 };
-                var saveA = new Button { Content = "Save A", Classes = { "ghost-btn" } };
-                saveA.Click += (_, _) => { fx.SaveSlot(true); ui.SetStatus($"{fx.Name} saved Slot A"); };
-                var saveB = new Button { Content = "Save B", Classes = { "ghost-btn" } };
-                saveB.Click += (_, _) => { fx.SaveSlot(false); ui.SetStatus($"{fx.Name} saved Slot B"); };
+                var abRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), Margin = new Thickness(0, 2, 0, 0) };
+                var saveA = new Button { Content = "STORE A", Classes = { "ghost-btn" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 0, 3, 0) };
+                saveA.Click += (_, _) => { fx.SaveSlot(true); ui.SetStatus($"{fx.Name} stored Slot A"); };
+                var saveB = new Button { Content = "STORE B", Classes = { "ghost-btn" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center, Margin = new Thickness(3, 0, 0, 0) };
+                saveB.Click += (_, _) => { fx.SaveSlot(false); ui.SetStatus($"{fx.Name} stored Slot B"); };
+                Grid.SetColumn(saveA, 0); Grid.SetColumn(saveB, 1);
                 abRow.Children.Add(saveA);
                 abRow.Children.Add(saveB);
                 body.Children.Add(abRow);
 
-                var morphSlider = new Slider { Minimum = 0, Maximum = 1, Value = 0 };
-                morphSlider.PropertyChanged += (_, e) =>
-                {
-                    if (e.Property == Slider.ValueProperty) fx.MorphAB(morphSlider.Value);
-                };
-                body.Children.Add(new TextBlock { Text = "A <-> B Morph", FontSize = 10.5, Foreground = Brush.Parse("#94A3B8") });
+                var morphSlider = new StudioHardwareSliderControl(ui.Theme, "A / B State Morph", 0.0, 1.0, 0.0, v => $"A:{(1 - v) * 100:F0} / B:{v * 100:F0}");
+                morphSlider.ValueChanged += v => fx.MorphAB(v);
                 body.Children.Add(morphSlider);
 
-                // Unified Modulator Section
-                body.Children.Add(new Separator { Background = Brush.Parse("#1E293B"), Margin = new Thickness(0, 4) });
-                body.Children.Add(CreateSectionHeader($"Modulators ({track.Modulators.Count})"));
+                body.Children.Add(new Border { Height = 1, Background = Brush.Parse("#33FF2E97"), Margin = new Thickness(0, 4) });
+                body.Children.Add(CreateSectionHeader($"Modulators ({track.Modulators.Count})", "#00B4FF"));
                 foreach (var mod in track.Modulators)
                 {
-                    body.Children.Add(new TextBlock
+                    body.Children.Add(new Border
                     {
-                        Text = $"* {mod.Name} -> {mod.TargetParameter} ({mod.RateHz:F1} Hz)",
-                        FontSize = 11,
-                        Foreground = Brush.Parse("#2DD4BF")
+                        Background = Brush.Parse("#AA080E20"),
+                        BorderBrush = Brush.Parse("#4400B4FF"),
+                        BorderThickness = new Thickness(1),
+                        CornerRadius = new CornerRadius(2),
+                        Padding = new Thickness(7, 4),
+                        Child = new TextBlock
+                        {
+                            Text = $"{mod.Name.ToUpperInvariant()} -> {mod.TargetParameter} ({mod.RateHz:F1} Hz)",
+                            FontSize = 10,
+                            Foreground = Brush.Parse("#FFD60A")
+                        }
                     });
                 }
-                var addLfo = new Button { Content = "+ Attach LFO Modulator", Classes = { "ghost-btn" }, HorizontalAlignment = HorizontalAlignment.Stretch };
+                var addLfo = new Button { Content = "+ ATTACH LFO MODULATOR", Classes = { "ghost-btn" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
                 addLfo.Click += (_, _) => ui.ProjectCtrl.AddModulatorToSelectedEffect("LFO");
                 body.Children.Add(addLfo);
             }
@@ -247,49 +242,55 @@ public static class PanelFactory
         return CreateGlassBox(new ScrollViewer { Content = body });
     }
 
-    /// <summary>Builds the High-Quality Mastering & Multi-Format Export Suite panel.</summary>
+    /// <summary>Builds the High-Quality Mastering & Multi-Format Export Suite with custom hardware controls.</summary>
     public static Control CreateMasteringExportPanel(StudioUiController ui)
     {
-        var srBox = new ComboBox { ItemsSource = new[] { 44100, 48000, 88200, 96000, 192000 }, SelectedItem = 48000 };
-        var bitBox = new ComboBox { ItemsSource = Enum.GetValues<ExportBitDepth>(), SelectedItem = ExportBitDepth.Int24 };
-        var ditherBox = new ComboBox { ItemsSource = Enum.GetValues<DitherMode>(), SelectedItem = DitherMode.ShibataNoiseShaped };
-        var srcBox = new ComboBox { ItemsSource = Enum.GetValues<ResampleQuality>(), SelectedItem = ResampleQuality.PolyphaseSincUltra };
+        int[] rates = [44100, 48000, 88200, 96000, 192000];
+        var srSelector = new StudioSelectorControl(ui.Theme, rates.Select(r => $"{r} Hz"), 1, "Sample Rate");
+        var bitValues = Enum.GetValues<ExportBitDepth>();
+        var bitSelector = new StudioSelectorControl(ui.Theme, bitValues.Select(b => b.ToString()), 1, "Bit Depth");
+        var ditherValues = Enum.GetValues<DitherMode>();
+        var ditherSelector = new StudioSelectorControl(ui.Theme, ditherValues.Select(d => d.ToString()), 3, "Dither");
+        var srcValues = Enum.GetValues<ResampleQuality>();
+        var srcSelector = new StudioSelectorControl(ui.Theme, srcValues.Select(s => s.ToString()), 2, "Sinc SRC");
 
-        var normLufsCheck = new CheckBox { Content = "Normalize Integrated Loudness (BS.1770-4 / EBU R128)", IsChecked = true };
-        var targetLufsBox = new TextBox { Text = "-14.0", Width = 80 };
-        var ceilingBox = new TextBox { Text = "-1.0", Width = 80 };
-        var wrapLoopCheck = new CheckBox { Content = "Wrap Remainder (Seamless Loop Tail Wrapping)", IsChecked = false };
-        var autoTailCheck = new CheckBox { Content = "Auto-Tail Detection (-84 dBFS decay floor)", IsChecked = true };
-        var ddpCheck = new CheckBox { Content = "Write DDP / CD-Text CUE Sheet with ISRC", IsChecked = true };
-        var multiFmtCheck = new CheckBox { Content = "Simultaneous Single-Pass Render (WAV + FLAC + MP3 320k)", IsChecked = true };
-        var isrcBox = new TextBox { Text = "US-LUM-26-00001", Width = 180 };
+        var lufsSlider = new StudioHardwareSliderControl(ui.Theme, "Target Integrated Loudness", -24.0, -6.0, -14.0, v => $"{v:F1} LUFS");
+        var ceilSlider = new StudioHardwareSliderControl(ui.Theme, "True Peak Limiter Ceiling", -6.0, -0.1, -1.0, v => $"{v:F2} dBTP");
+
+        var normToggle = new StudioLedToggleControl(ui.Theme, "BS.1770-4 / EBU R128 LOUDNESS NORMALIZATION", true, ui.Theme.AccentBlue);
+        var wrapToggle = new StudioLedToggleControl(ui.Theme, "WRAP REMAINDER (SEAMLESS LOOP TAIL)", false, ui.Theme.AccentYellow);
+        var tailToggle = new StudioLedToggleControl(ui.Theme, "AUTO-TAIL DETECTION (-84 dBFS FLOOR)", true, ui.Theme.AccentBlue);
+        var multiToggle = new StudioLedToggleControl(ui.Theme, "SINGLE-PASS MULTI-FORMAT (WAV + FLAC + MP3 320K)", true, ui.Theme.AccentPink);
+        var ddpToggle = new StudioLedToggleControl(ui.Theme, "WRITE DDP / CD-TEXT CUE SHEET WITH ISRC", true, ui.Theme.AccentYellow);
+
+        var isrcBox = new TextBox { Text = "US-LUM-26-00001", Width = 200, Classes = { "studio-input" } };
 
         var outputLog = new TextBlock
         {
-            Text = "Ready for 64-bit offline mastering bounce.",
+            Text = "READY FOR 64-BIT OFFLINE MASTERING BOUNCE.",
             TextWrapping = TextWrapping.Wrap,
-            Foreground = Brush.Parse("#2DD4BF"),
-            FontSize = 12
+            Foreground = Brush.Parse("#00B4FF"),
+            FontSize = 11.5
         };
 
         ExportOptionsObject BuildOptions() => new()
         {
-            TargetSampleRate = (int)(srBox.SelectedItem ?? 48000),
-            BitDepth = (ExportBitDepth)(bitBox.SelectedItem ?? ExportBitDepth.Int24),
-            Dither = (DitherMode)(ditherBox.SelectedItem ?? DitherMode.ShibataNoiseShaped),
-            ResampleMode = (ResampleQuality)(srcBox.SelectedItem ?? ResampleQuality.PolyphaseSincUltra),
-            NormalizeLufs = normLufsCheck.IsChecked == true,
-            TargetLufs = double.TryParse(targetLufsBox.Text, out double l) ? l : -14.0,
-            TruePeakCeilingDb = double.TryParse(ceilingBox.Text, out double c) ? c : -1.0,
-            WrapRemainderLoop = wrapLoopCheck.IsChecked == true,
-            AutoTailDetect = autoTailCheck.IsChecked == true,
-            WriteDdpCueSheet = ddpCheck.IsChecked == true,
+            TargetSampleRate = rates[Math.Clamp(srSelector.SelectedIndex, 0, rates.Length - 1)],
+            BitDepth = bitValues[Math.Clamp(bitSelector.SelectedIndex, 0, bitValues.Length - 1)],
+            Dither = ditherValues[Math.Clamp(ditherSelector.SelectedIndex, 0, ditherValues.Length - 1)],
+            ResampleMode = srcValues[Math.Clamp(srcSelector.SelectedIndex, 0, srcValues.Length - 1)],
+            NormalizeLufs = normToggle.IsChecked,
+            TargetLufs = lufsSlider.Value,
+            TruePeakCeilingDb = ceilSlider.Value,
+            WrapRemainderLoop = wrapToggle.IsChecked,
+            AutoTailDetect = tailToggle.IsChecked,
+            WriteDdpCueSheet = ddpToggle.IsChecked,
             IsrcCode = isrcBox.Text ?? "US-LUM-26-00001",
             Title = ui.Project.Name,
-            SimultaneousFormats = multiFmtCheck.IsChecked == true ? ["wav", "flac", "mp3"] : ["wav"]
+            SimultaneousFormats = multiToggle.IsChecked ? ["wav", "flac", "mp3"] : ["wav"]
         };
 
-        var bounceBtn = new Button { Content = "Render Master Mix (Multi-Format)", Classes = { "accent-btn" } };
+        var bounceBtn = new Button { Content = "RENDER MASTER MIX (MULTI-FORMAT)", Classes = { "accent-btn" } };
         bounceBtn.Click += async (_, _) =>
         {
             outputLog.Text = "Rendering 64-bit DSP master with BS.1770-4 loudness & Sinc SRC...";
@@ -303,13 +304,10 @@ public static class PanelFactory
                                  + string.Join("\n- ", rep.OutputFiles);
                 ui.SetStatus($"Master export complete ({rep.OutputFiles.Count} files)");
             }
-            catch (Exception ex)
-            {
-                outputLog.Text = $"Export error: {ex.Message}";
-            }
+            catch (Exception ex) { outputLog.Text = $"Export error: {ex.Message}"; }
         };
 
-        var stemBtn = new Button { Content = "Export Master-Bus-Aware Stems", Classes = { "ghost-btn" } };
+        var stemBtn = new Button { Content = "EXPORT MASTER-BUS STEMS", Classes = { "ghost-btn" } };
         stemBtn.Click += async (_, _) =>
         {
             outputLog.Text = "Rendering isolated track stems through Master Bus...";
@@ -320,7 +318,7 @@ public static class PanelFactory
             ui.SetStatus($"Exported {files.Count} stems");
         };
 
-        var dawProjBtn = new Button { Content = "Export Open .dawproject Archive", Classes = { "ghost-btn" } };
+        var dawProjBtn = new Button { Content = "EXPORT .DAWPROJECT", Classes = { "ghost-btn" } };
         dawProjBtn.Click += (_, _) =>
         {
             string p = Path.Combine(Environment.CurrentDirectory, "exports", "AuroraMidnight.dawproject");
@@ -329,45 +327,44 @@ public static class PanelFactory
             ui.SetStatus("Exported .dawproject");
         };
 
-        var stack = new StackPanel { Spacing = 10, MaxWidth = 760, HorizontalAlignment = HorizontalAlignment.Left };
-        stack.Children.Add(CreateSectionHeader("Audiophile Mastering & Multi-Format Export Suite"));
-
-        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("180,220,180,220"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto") };
-        AddLabeled(grid, 0, 0, "Sample Rate (Hz)", srBox);
-        AddLabeled(grid, 0, 2, "Bit Depth", bitBox);
-        AddLabeled(grid, 1, 0, "Dither & Shaping", ditherBox);
-        AddLabeled(grid, 1, 2, "Sinc SRC Quality", srcBox);
-        AddLabeled(grid, 2, 0, "Target LUFS", targetLufsBox);
-        AddLabeled(grid, 2, 2, "True Peak Ceiling (dB)", ceilingBox);
-        stack.Children.Add(grid);
-
-        stack.Children.Add(normLufsCheck);
-        stack.Children.Add(wrapLoopCheck);
-        stack.Children.Add(autoTailCheck);
-        stack.Children.Add(multiFmtCheck);
-        stack.Children.Add(ddpCheck);
+        var grid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,*"), RowDefinitions = new RowDefinitions("Auto,Auto,Auto") };
+        PlaceCell(grid, 0, 0, srSelector);
+        PlaceCell(grid, 0, 1, bitSelector);
+        PlaceCell(grid, 1, 0, ditherSelector);
+        PlaceCell(grid, 1, 1, srcSelector);
+        PlaceCell(grid, 2, 0, lufsSlider);
+        PlaceCell(grid, 2, 1, ceilSlider);
 
         var isrcRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
-        isrcRow.Children.Add(new TextBlock { Text = "ISRC Code:", VerticalAlignment = VerticalAlignment.Center, Foreground = Brush.Parse("#94A3B8") });
+        isrcRow.Children.Add(new TextBlock { Text = "ISRC CODE:", VerticalAlignment = VerticalAlignment.Center, Foreground = Brush.Parse("#8EA2C2"), FontSize = 11 });
         isrcRow.Children.Add(isrcBox);
-        stack.Children.Add(isrcRow);
 
-        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10, Margin = new Thickness(0, 6, 0, 6) };
+        var actions = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8, Margin = new Thickness(0, 6) };
         actions.Children.Add(bounceBtn);
         actions.Children.Add(stemBtn);
         actions.Children.Add(dawProjBtn);
-        stack.Children.Add(actions);
-        stack.Children.Add(outputLog);
 
-        return CreateGlassBox(new ScrollViewer { Content = stack }, new Thickness(18));
+        var stack = new StackPanel { Spacing = 8, MaxWidth = 780, HorizontalAlignment = HorizontalAlignment.Left };
+        stack.Children.Add(CreateSectionHeader("Audiophile Mastering & Multi-Format Export Suite", "#FFD60A"));
+        stack.Children.Add(grid);
+        stack.Children.Add(normToggle);
+        stack.Children.Add(wrapToggle);
+        stack.Children.Add(tailToggle);
+        stack.Children.Add(multiToggle);
+        stack.Children.Add(ddpToggle);
+        stack.Children.Add(isrcRow);
+        stack.Children.Add(actions);
+        stack.Children.Add(CreateGlassBox(outputLog, new Thickness(10)));
+
+        return CreateGlassBox(new ScrollViewer { Content = stack }, new Thickness(16));
     }
 
     /// <summary>Builds the Git-Style Project Version Control, Diff, and Persistent Branching Undo Panel.</summary>
     public static Control CreateVersionControlPanel(StudioUiController ui)
     {
-        var commitMsg = new TextBox { Watermark = "Commit message (e.g. 'Tighter drum bus glue')...", Width = 340 };
-        var branchInput = new TextBox { Watermark = "New branch name...", Width = 180 };
-        var diffOutput = new TextBlock { Text = "Select a commit to inspect mix diff or roll back a single track.", Foreground = Brush.Parse("#CBD5E1"), FontSize = 12, TextWrapping = TextWrapping.Wrap };
+        var commitMsg = new TextBox { Watermark = "COMMIT MESSAGE (E.G. 'TIGHTER DRUM BUS GLUE')", Width = 320, Classes = { "studio-input" } };
+        var branchInput = new TextBox { Watermark = "NEW BRANCH...", Width = 160, Classes = { "studio-input" } };
+        var diffOutput = new TextBlock { Text = "Select a commit to inspect mix diff or roll back a single track.", Foreground = Brush.Parse("#CBD5E1"), FontSize = 11.5, TextWrapping = TextWrapping.Wrap };
         var commitsPanel = new StackPanel { Spacing = 6 };
 
         void RefreshCommits()
@@ -376,22 +373,31 @@ public static class PanelFactory
             foreach (var c in ui.Project.Commits.AsEnumerable().Reverse())
             {
                 var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
+                row.Children.Add(new Border
+                {
+                    Background = Brush.Parse("#3300B4FF"),
+                    BorderBrush = Brush.Parse("#00B4FF"),
+                    BorderThickness = new Thickness(1),
+                    CornerRadius = new CornerRadius(2),
+                    Padding = new Thickness(6, 2),
+                    Child = new TextBlock { Text = c.BranchName.ToUpperInvariant(), FontSize = 9.5, FontWeight = FontWeight.Bold, Foreground = Brush.Parse("#FFD60A") }
+                });
                 row.Children.Add(new TextBlock
                 {
-                    Text = $"[{c.BranchName}] {c.Id[..6]} - {c.Message} ({c.CreatedUtc:HH:mm:ss}Z)",
+                    Text = $"{c.Id[..6]}  {c.Message}  ({c.CreatedUtc:HH:mm:ss}Z)",
                     VerticalAlignment = VerticalAlignment.Center,
                     Foreground = Brush.Parse("#F1F5F9"),
-                    FontSize = 12
+                    FontSize = 11.5
                 });
 
-                var diffBtn = new Button { Content = "Diff", Classes = { "ghost-btn" }, Padding = new Thickness(8, 3) };
+                var diffBtn = new Button { Content = "DIFF", Classes = { "ghost-btn" }, Padding = new Thickness(8, 3) };
                 diffBtn.Click += (_, _) =>
                 {
                     var lines = ui.ProjectCtrl.DiffWorkingAgainstCommit(c.Id);
                     diffOutput.Text = $"Diff from {c.Id[..6]} -> Working Mix:\n" + string.Join("\n", lines);
                 };
 
-                var rollbackBtn = new Button { Content = "Rollback Selected Track", Classes = { "ghost-btn" }, Padding = new Thickness(8, 3) };
+                var rollbackBtn = new Button { Content = "ROLLBACK TRACK", Classes = { "ghost-btn" }, Padding = new Thickness(8, 3) };
                 rollbackBtn.Click += (_, _) =>
                 {
                     if (ui.ProjectCtrl.SelectedTrack is { } tr)
@@ -407,7 +413,7 @@ public static class PanelFactory
             }
         }
 
-        var commitBtn = new Button { Content = "Commit Snapshot", Classes = { "accent-btn" } };
+        var commitBtn = new Button { Content = "COMMIT SNAPSHOT", Classes = { "accent-btn" } };
         commitBtn.Click += (_, _) =>
         {
             ui.ProjectCtrl.Commit(string.IsNullOrWhiteSpace(commitMsg.Text) ? "Mix checkpoint" : commitMsg.Text);
@@ -415,7 +421,7 @@ public static class PanelFactory
             RefreshCommits();
         };
 
-        var branchBtn = new Button { Content = "Create Branch", Classes = { "ghost-btn" } };
+        var branchBtn = new Button { Content = "NEW BRANCH", Classes = { "ghost-btn" } };
         branchBtn.Click += (_, _) =>
         {
             ui.ProjectCtrl.CreateBranch(branchInput.Text ?? string.Empty);
@@ -423,7 +429,7 @@ public static class PanelFactory
             RefreshCommits();
         };
 
-        var undoBtn = new Button { Content = "Undo Last Action", Classes = { "ghost-btn" } };
+        var undoBtn = new Button { Content = "UNDO TREE STEP", Classes = { "yellow-btn" } };
         undoBtn.Click += (_, _) =>
         {
             bool ok = ui.ProjectCtrl.Undo();
@@ -440,52 +446,58 @@ public static class PanelFactory
         topRow.Children.Add(branchBtn);
         topRow.Children.Add(undoBtn);
 
-        var root = new StackPanel { Spacing = 12 };
-        root.Children.Add(CreateSectionHeader($"Git-Style Project Versioning (Active Branch: {ui.Project.ActiveBranch})"));
+        var root = new StackPanel { Spacing = 10 };
+        root.Children.Add(CreateSectionHeader($"Git-Style Project Versioning (Branch: {ui.Project.ActiveBranch})", "#FF2E97"));
         root.Children.Add(topRow);
         root.Children.Add(CreateGlassBox(commitsPanel, new Thickness(10)));
         root.Children.Add(CreateGlassBox(diffOutput, new Thickness(10)));
 
-        return CreateGlassBox(new ScrollViewer { Content = root }, new Thickness(18));
+        return CreateGlassBox(new ScrollViewer { Content = root }, new Thickness(16));
     }
 
-    /// <summary>Builds the Cross-Platform Audio & MIDI Driver HAL Configuration Panel.</summary>
+    /// <summary>Builds the Cross-Platform Audio & MIDI Driver HAL Configuration Panel using custom selectors.</summary>
     public static Control CreateDriverSettingsPanel(StudioUiController ui)
     {
         var status = new TextBlock
         {
-            Text = $"Active Backend: {ui.Engine.ActiveDriver.Name} | Sample Rate: {ui.Engine.ActiveDriver.SampleRate} Hz | Buffer: {ui.Engine.ActiveDriver.BufferSize} smp | Round-Trip: {ui.Engine.ActiveDriver.RoundTripLatencyMs:F2} ms | XRuns: {ui.Engine.ActiveDriver.XRunCount}",
-            Foreground = Brush.Parse("#22D3EE"),
-            FontSize = 12.5
+            Text = $"ACTIVE: {ui.Engine.ActiveDriver.Name.ToUpperInvariant()}  |  {ui.Engine.ActiveDriver.SampleRate} HZ  |  {ui.Engine.ActiveDriver.BufferSize} SMP  |  LATENCY: {ui.Engine.ActiveDriver.RoundTripLatencyMs:F2} MS  |  XRUNS: {ui.Engine.ActiveDriver.XRunCount}",
+            Foreground = Brush.Parse("#FFD60A"),
+            FontSize = 11.5,
+            FontWeight = FontWeight.SemiBold
         };
 
-        var srBox = new ComboBox { ItemsSource = new[] { 44100, 48000, 88200, 96000, 192000 }, SelectedItem = ui.Engine.ActiveDriver.SampleRate };
-        var bufBox = new ComboBox { ItemsSource = new[] { 32, 64, 128, 256, 512, 1024 }, SelectedItem = ui.Engine.ActiveDriver.BufferSize };
+        int[] rates = [44100, 48000, 88200, 96000, 192000];
+        int[] bufs = [32, 64, 128, 256, 512, 1024];
+        var srSelector = new StudioSelectorControl(ui.Theme, rates.Select(r => $"{r} Hz"), Array.IndexOf(rates, ui.Engine.ActiveDriver.SampleRate) is >= 0 and var i ? i : 1, "Sample Rate") { Width = 210 };
+        var bufSelector = new StudioSelectorControl(ui.Theme, bufs.Select(b => $"{b} samples"), Array.IndexOf(bufs, ui.Engine.ActiveDriver.BufferSize) is >= 0 and var j ? j : 3, "Buffer Size") { Width = 210 };
 
         var driverList = new StackPanel { Spacing = 6 };
         foreach (var drv in ui.Engine.AvailableDrivers)
         {
             bool avail = drv.ProbeAvailability();
-            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+            var row = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 8 };
             var badge = new Border
             {
-                Background = avail ? Brush.Parse("#065F46") : Brush.Parse("#1E293B"),
-                CornerRadius = new CornerRadius(4),
-                Padding = new Thickness(6, 2),
-                Child = new TextBlock { Text = avail ? "DETECTED" : drv.PlatformName.ToUpperInvariant(), FontSize = 10, Foreground = Brush.Parse("#E2E8F0") }
+                Background = avail ? Brush.Parse("#3300B4FF") : Brush.Parse("#221E293B"),
+                BorderBrush = avail ? Brush.Parse("#00B4FF") : Brush.Parse("#4464748B"),
+                BorderThickness = new Thickness(1),
+                CornerRadius = new CornerRadius(2),
+                Padding = new Thickness(7, 3),
+                Width = 92,
+                Child = new TextBlock { Text = avail ? "DETECTED" : drv.PlatformName.ToUpperInvariant(), FontSize = 9.5, FontWeight = FontWeight.Bold, HorizontalAlignment = HorizontalAlignment.Center, Foreground = avail ? Brush.Parse("#00B4FF") : Brush.Parse("#64748B") }
             };
             var switchBtn = new Button
             {
-                Content = $"Activate {drv.Name}",
+                Content = drv.Name.ToUpperInvariant(),
                 IsEnabled = avail,
                 Classes = { ui.Engine.ActiveDriver.DriverKind == drv.DriverKind ? "accent-btn" : "ghost-btn" }
             };
             switchBtn.Click += (_, _) =>
             {
-                int sr = (int)(srBox.SelectedItem ?? 48000);
-                int buf = (int)(bufBox.SelectedItem ?? 256);
+                int sr = rates[Math.Clamp(srSelector.SelectedIndex, 0, rates.Length - 1)];
+                int buf = bufs[Math.Clamp(bufSelector.SelectedIndex, 0, bufs.Length - 1)];
                 ui.Engine.SwitchDriver(drv.DriverKind, sr, buf);
-                status.Text = $"Active Backend: {ui.Engine.ActiveDriver.Name} | {sr} Hz | {buf} smp | Latency: {ui.Engine.ActiveDriver.RoundTripLatencyMs:F2} ms";
+                status.Text = $"ACTIVE: {ui.Engine.ActiveDriver.Name.ToUpperInvariant()}  |  {sr} HZ  |  {buf} SMP  |  LATENCY: {ui.Engine.ActiveDriver.RoundTripLatencyMs:F2} MS";
                 ui.SetStatus($"Switched audio driver to {ui.Engine.ActiveDriver.Name}");
             };
             row.Children.Add(badge);
@@ -495,35 +507,31 @@ public static class PanelFactory
 
         var midiInfo = new TextBlock
         {
-            Text = $"MIDI Engine: {ui.MidiCtrl.MidiDriver.BackendName} | MIDI 2.0 UMP: Enabled | MPE: Enabled | QWERTY Keys: Z-M & Q-P",
-            Foreground = Brush.Parse("#C084FC"),
-            FontSize = 12
+            Text = $"MIDI ENGINE: {ui.MidiCtrl.MidiDriver.BackendName.ToUpperInvariant()}  |  MIDI 2.0 UMP: ON  |  MPE: ON  |  QWERTY: Z-M",
+            Foreground = Brush.Parse("#FF2E97"),
+            FontSize = 11.5
         };
 
-        var controlsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 12 };
-        controlsRow.Children.Add(new TextBlock { Text = "Sample Rate:", VerticalAlignment = VerticalAlignment.Center, Foreground = Brush.Parse("#94A3B8") });
-        controlsRow.Children.Add(srBox);
-        controlsRow.Children.Add(new TextBlock { Text = "Buffer Size:", VerticalAlignment = VerticalAlignment.Center, Foreground = Brush.Parse("#94A3B8") });
-        controlsRow.Children.Add(bufBox);
+        var controlsRow = new StackPanel { Orientation = Orientation.Horizontal, Spacing = 10 };
+        controlsRow.Children.Add(srSelector);
+        controlsRow.Children.Add(bufSelector);
 
-        var root = new StackPanel { Spacing = 12 };
-        root.Children.Add(CreateSectionHeader("Cross-Platform Audio & MIDI Hardware Abstraction Layer (Windows / macOS / Linux)"));
+        var root = new StackPanel { Spacing = 10 };
+        root.Children.Add(CreateSectionHeader("Cross-Platform Audio & MIDI Hardware Abstraction Layer", "#00B4FF"));
         root.Children.Add(status);
         root.Children.Add(controlsRow);
         root.Children.Add(driverList);
-        root.Children.Add(new Separator { Background = Brush.Parse("#1E293B") });
+        root.Children.Add(new Border { Height = 1, Background = Brush.Parse("#33FF2E97") });
         root.Children.Add(midiInfo);
 
-        return CreateGlassBox(new ScrollViewer { Content = root }, new Thickness(18));
+        return CreateGlassBox(new ScrollViewer { Content = root }, new Thickness(16));
     }
 
-    private static void AddLabeled(Grid grid, int row, int col, string label, Control ctrl)
+    private static void PlaceCell(Grid grid, int row, int col, Control ctrl)
     {
-        var lbl = new TextBlock { Text = label, VerticalAlignment = VerticalAlignment.Center, Foreground = Brush.Parse("#94A3B8"), FontSize = 11.5, Margin = new Thickness(0, 4, 10, 4) };
-        ctrl.Margin = new Thickness(0, 4, 14, 4);
-        Grid.SetRow(lbl, row); Grid.SetColumn(lbl, col);
-        Grid.SetRow(ctrl, row); Grid.SetColumn(ctrl, col + 1);
-        grid.Children.Add(lbl);
+        ctrl.Margin = new Thickness(0, 4, col == 0 ? 12 : 0, 4);
+        Grid.SetRow(ctrl, row);
+        Grid.SetColumn(ctrl, col);
         grid.Children.Add(ctrl);
     }
 }

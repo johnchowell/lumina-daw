@@ -4,19 +4,18 @@ using SkiaSharp;
 namespace LuminaDaw.Desktop.Helpers;
 
 /// <summary>
-/// Reusable GPU Skia lighting, SkSL animated mesh gradient, glassmorphism, SDF knob, and bloom helper.
+/// Reusable GPU Skia lighting, Blue/Pink/Yellow ambient gradient, machined bevel panel, SDF knob, and bloom helper.
 /// </summary>
 public static class SkiaLightingHelper
 {
     public static void DrawAnimatedMeshBackground(SKCanvas canvas, SKRect bounds, double timeSec, float audioEnergy, ThemePaletteObject theme)
     {
-        // Deep obsidian studio base gradient
         using var basePaint = new SKPaint
         {
             Shader = SKShader.CreateLinearGradient(
                 new SKPoint(bounds.Left, bounds.Top),
                 new SKPoint(bounds.Right, bounds.Bottom),
-                [theme.BgDeep, theme.BgMid, SKColor.Parse("#120A24")],
+                [theme.BgDeep, theme.BgMid, SKColor.Parse("#14081A")],
                 SKShaderTileMode.Clamp)
         };
         canvas.DrawRect(bounds, basePaint);
@@ -26,15 +25,16 @@ public static class SkiaLightingHelper
         float w = Math.Max(1f, bounds.Width);
         float h = Math.Max(1f, bounds.Height);
         float t = (float)timeSec * 0.42f;
-        float boost = 0.52f + 0.38f * Math.Clamp(audioEnergy, 0f, 1f);
-        byte alpha1 = (byte)Math.Clamp(110f * boost, 20f, 185f);
-        byte alpha2 = (byte)Math.Clamp(105f * boost, 20f, 180f);
-        byte alpha3 = (byte)Math.Clamp(95f * boost, 20f, 170f);
+        float boost = 0.50f + 0.40f * Math.Clamp(audioEnergy, 0f, 1f);
 
-        // Animated multi-orb additive mesh light field (GPU-accelerated radial shaders)
-        DrawLightOrb(canvas, new SKPoint(w * (0.18f + 0.08f * MathF.Sin(t)), h * (0.20f + 0.07f * MathF.Cos(t * 0.8f))), MathF.Max(w, h) * 0.46f, theme.AccentCyan.WithAlpha(alpha1));
-        DrawLightOrb(canvas, new SKPoint(w * (0.82f + 0.07f * MathF.Cos(t * 0.7f)), h * (0.26f + 0.09f * MathF.Sin(t * 0.9f))), MathF.Max(w, h) * 0.48f, theme.AccentViolet.WithAlpha(alpha2));
-        DrawLightOrb(canvas, new SKPoint(w * (0.50f + 0.12f * MathF.Sin(t * 0.55f)), h * (0.84f + 0.06f * MathF.Cos(t * 1.1f))), MathF.Max(w, h) * 0.44f, theme.AccentMagenta.WithAlpha(alpha3));
+        byte alphaBlue = (byte)Math.Clamp(112f * boost, 20f, 185f);
+        byte alphaPink = (byte)Math.Clamp(102f * boost, 20f, 175f);
+        byte alphaYellow = (byte)Math.Clamp(64f * boost, 14f, 120f);
+
+        // Animated Blue / Pink / Yellow studio light wash
+        DrawLightOrb(canvas, new SKPoint(w * (0.16f + 0.08f * MathF.Sin(t)), h * (0.18f + 0.06f * MathF.Cos(t * 0.8f))), MathF.Max(w, h) * 0.46f, theme.AccentBlue.WithAlpha(alphaBlue));
+        DrawLightOrb(canvas, new SKPoint(w * (0.84f + 0.07f * MathF.Cos(t * 0.7f)), h * (0.28f + 0.08f * MathF.Sin(t * 0.9f))), MathF.Max(w, h) * 0.45f, theme.AccentPink.WithAlpha(alphaPink));
+        DrawLightOrb(canvas, new SKPoint(w * (0.50f + 0.14f * MathF.Sin(t * 0.55f)), h * (0.88f + 0.05f * MathF.Cos(t * 1.1f))), MathF.Max(w, h) * 0.36f, theme.AccentYellow.WithAlpha(alphaYellow));
     }
 
     private static void DrawLightOrb(SKCanvas canvas, SKPoint center, float radius, SKColor color)
@@ -47,24 +47,26 @@ public static class SkiaLightingHelper
                 center,
                 Math.Max(10f, radius),
                 [color, color.WithAlpha((byte)(color.Alpha / 3)), SKColors.Transparent],
-                [0f, 0.48f, 1f],
+                [0f, 0.46f, 1f],
                 SKShaderTileMode.Clamp)
         };
         canvas.DrawCircle(center, radius, paint);
     }
 
-    /// <summary>Draws a frosted glass panel with vertical sheen gradient and crisp specular rim lighting.</summary>
+    /// <summary>Draws a sharp-cornered machined glass/metal studio panel with directional specular edge lighting.</summary>
     public static void DrawGlassCard(SKCanvas canvas, SKRect rect, float radius, ThemePaletteObject theme, SKColor? accentTint = null)
     {
-        using var rr = new SKRoundRect(rect, radius, radius);
+        float r = Math.Min(radius, 3f);
+        using var rr = new SKRoundRect(rect, r, r);
+
         var topColor = accentTint.HasValue
             ? new SKColor(
-                (byte)((accentTint.Value.Red + 24) / 3),
-                (byte)((accentTint.Value.Green + 32) / 3),
-                (byte)((accentTint.Value.Blue + 56) / 3),
-                205)
-            : new SKColor(22, 30, 56, 200);
-        var botColor = new SKColor(10, 14, 28, 224);
+                (byte)((accentTint.Value.Red + 18) / 4),
+                (byte)((accentTint.Value.Green + 28) / 4),
+                (byte)((accentTint.Value.Blue + 56) / 4),
+                220)
+            : new SKColor(16, 23, 44, 224);
+        var botColor = new SKColor(7, 10, 22, 238);
 
         using var fill = new SKPaint
         {
@@ -77,23 +79,31 @@ public static class SkiaLightingHelper
         };
         canvas.DrawRoundRect(rr, fill);
 
-        // Specular rim border (brighter at top-left, softer at bottom-right)
+        // Crisp 1px top specular light edge
+        using var topSpecular = new SKPaint
+        {
+            IsAntialias = true,
+            StrokeWidth = 1f,
+            Shader = SKShader.CreateLinearGradient(
+                new SKPoint(rect.Left, rect.Top),
+                new SKPoint(rect.Right, rect.Top),
+                [accentTint?.WithAlpha(165) ?? theme.AccentBlue.WithAlpha(110), theme.AccentPink.WithAlpha(85), theme.AccentYellow.WithAlpha(55)],
+                SKShaderTileMode.Clamp)
+        };
+        canvas.DrawLine(rect.Left + r, rect.Top + 0.5f, rect.Right - r, rect.Top + 0.5f, topSpecular);
+
         using var border = new SKPaint
         {
             IsAntialias = true,
             Style = SKPaintStyle.Stroke,
-            StrokeWidth = 1.1f,
-            Shader = SKShader.CreateLinearGradient(
-                new SKPoint(rect.Left, rect.Top),
-                new SKPoint(rect.Right, rect.Bottom),
-                [accentTint?.WithAlpha(115) ?? theme.GlassBorderTop, theme.GlassBorderBottom],
-                SKShaderTileMode.Clamp)
+            StrokeWidth = 1.0f,
+            Color = accentTint?.WithAlpha(135) ?? new SKColor(148, 163, 184, 38)
         };
         canvas.DrawRoundRect(rr, border);
     }
 
-    /// <summary>Draws a glowing neon line with additive soft bloom halo.</summary>
-    public static void DrawEmissiveLine(SKCanvas canvas, SKPoint a, SKPoint b, SKColor color, float width, float bloomSigma = 7f, bool enableBloom = true)
+    /// <summary>Draws a glowing neon beam with additive soft bloom halo.</summary>
+    public static void DrawEmissiveLine(SKCanvas canvas, SKPoint a, SKPoint b, SKColor color, float width, float bloomSigma = 6.5f, bool enableBloom = true)
     {
         if (enableBloom && bloomSigma > 0.5f)
         {
@@ -101,7 +111,7 @@ public static class SkiaLightingHelper
             {
                 IsAntialias = true,
                 Style = SKPaintStyle.Stroke,
-                StrokeWidth = width * 2.6f,
+                StrokeWidth = width * 2.5f,
                 Color = color.WithAlpha(135),
                 MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, bloomSigma)
             };
@@ -118,11 +128,11 @@ public static class SkiaLightingHelper
         canvas.DrawLine(a, b, core);
     }
 
-    /// <summary>Draws a recessed studio LED peak meter with neon gradient and peak bloom.</summary>
+    /// <summary>Draws a sharp recessed studio LED peak meter with Electric Blue -> Hot Pink -> Laser Yellow gradient.</summary>
     public static void DrawLedMeter(SKCanvas canvas, SKRect rect, float level01, float rms01, bool enableBloom)
     {
-        using var well = new SKPaint { Color = new SKColor(5, 8, 16, 220), IsAntialias = true };
-        canvas.DrawRoundRect(rect, 3f, 3f, well);
+        using var well = new SKPaint { Color = new SKColor(4, 7, 15, 240), IsAntialias = true };
+        canvas.DrawRoundRect(rect, 1.5f, 1.5f, well);
 
         float clamped = Math.Clamp(level01, 0f, 1f);
         float fillH = rect.Height * clamped;
@@ -132,53 +142,55 @@ public static class SkiaLightingHelper
             using var shader = SKShader.CreateLinearGradient(
                 new SKPoint(rect.Left, rect.Bottom),
                 new SKPoint(rect.Left, rect.Top),
-                [SKColor.Parse("#22D3EE"), SKColor.Parse("#A855F7"), SKColor.Parse("#F59E0B"), SKColor.Parse("#EF4444")],
-                [0.0f, 0.58f, 0.84f, 1.0f],
+                [SKColor.Parse("#00B4FF"), SKColor.Parse("#FF2E97"), SKColor.Parse("#FFD60A")],
+                [0.0f, 0.62f, 1.0f],
                 SKShaderTileMode.Clamp);
 
-            if (enableBloom && clamped > 0.15f)
+            if (enableBloom && clamped > 0.14f)
             {
                 using var bloom = new SKPaint
                 {
                     Shader = shader,
                     Color = SKColors.White.WithAlpha(120),
-                    MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 5f)
+                    MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4.5f)
                 };
-                canvas.DrawRoundRect(litRect, 2f, 2f, bloom);
+                canvas.DrawRect(litRect, bloom);
             }
 
             using var bar = new SKPaint { Shader = shader, IsAntialias = true };
-            canvas.DrawRoundRect(litRect, 2f, 2f, bar);
+            canvas.DrawRect(litRect, bar);
         }
 
-        // Subtle LED segment dividers
-        using var seg = new SKPaint { Color = new SKColor(6, 9, 18, 130), StrokeWidth = 1f };
-        for (float y = rect.Bottom - 5f; y > rect.Top + 2f; y -= 5f)
+        // Crisp LED segment ticks
+        using var seg = new SKPaint { Color = new SKColor(4, 7, 14, 155), StrokeWidth = 1f };
+        for (float y = rect.Bottom - 4f; y > rect.Top + 2f; y -= 4f)
             canvas.DrawLine(rect.Left, y, rect.Right, y, seg);
     }
 
-    /// <summary>Draws an illuminated SDF-style studio rotary knob with glowing gradient arc.</summary>
+    /// <summary>Draws a machined studio rotary encoder with neon arc and indicator line.</summary>
     public static void DrawRotaryKnob(SKCanvas canvas, SKPoint center, float radius, float normValue, SKColor accent, string label, bool enableBloom)
     {
-        // Outer metallic ring
         using var body = new SKPaint
         {
             IsAntialias = true,
-            Shader = SKShader.CreateRadialGradient(
-                new SKPoint(center.X - radius * 0.25f, center.Y - radius * 0.25f),
-                radius * 1.3f,
-                [SKColor.Parse("#334155"), SKColor.Parse("#0F172A")],
+            Shader = SKShader.CreateLinearGradient(
+                new SKPoint(center.X - radius, center.Y - radius),
+                new SKPoint(center.X + radius, center.Y + radius),
+                [SKColor.Parse("#2B3856"), SKColor.Parse("#0C1222")],
                 SKShaderTileMode.Clamp)
         };
-        canvas.DrawCircle(center, radius * 0.74f, body);
+        canvas.DrawCircle(center, radius * 0.72f, body);
+
+        using var bevel = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1f, Color = new SKColor(255, 255, 255, 45) };
+        canvas.DrawCircle(center, radius * 0.72f, bevel);
 
         using var ringBg = new SKPaint
         {
             IsAntialias = true,
             Style = SKPaintStyle.Stroke,
-            StrokeWidth = 3f,
-            StrokeCap = SKStrokeCap.Round,
-            Color = new SKColor(148, 163, 184, 48)
+            StrokeWidth = 2.6f,
+            StrokeCap = SKStrokeCap.Butt,
+            Color = new SKColor(148, 163, 184, 42)
         };
         var arcRect = new SKRect(center.X - radius, center.Y - radius, center.X + radius, center.Y + radius);
         using var bgPath = new SKPath();
@@ -197,10 +209,9 @@ public static class SkiaLightingHelper
                 {
                     IsAntialias = true,
                     Style = SKPaintStyle.Stroke,
-                    StrokeWidth = 6f,
-                    StrokeCap = SKStrokeCap.Round,
+                    StrokeWidth = 5.5f,
                     Color = accent.WithAlpha(115),
-                    MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4.5f)
+                    MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4f)
                 };
                 canvas.DrawPath(valPath, glow);
             }
@@ -209,21 +220,20 @@ public static class SkiaLightingHelper
             {
                 IsAntialias = true,
                 Style = SKPaintStyle.Stroke,
-                StrokeWidth = 3f,
-                StrokeCap = SKStrokeCap.Round,
+                StrokeWidth = 2.6f,
                 Color = accent
             };
             canvas.DrawPath(valPath, valPaint);
         }
 
-        // Indicator dot
         double ang = (135.0 + sweep) * Math.PI / 180.0;
-        var dotPt = new SKPoint(center.X + (float)Math.Cos(ang) * (radius * 0.48f), center.Y + (float)Math.Sin(ang) * (radius * 0.48f));
-        using var dot = new SKPaint { IsAntialias = true, Color = SKColors.White };
-        canvas.DrawCircle(dotPt, 2.2f, dot);
+        var p0 = new SKPoint(center.X + (float)Math.Cos(ang) * (radius * 0.18f), center.Y + (float)Math.Sin(ang) * (radius * 0.18f));
+        var p1 = new SKPoint(center.X + (float)Math.Cos(ang) * (radius * 0.62f), center.Y + (float)Math.Sin(ang) * (radius * 0.62f));
+        using var tick = new SKPaint { IsAntialias = true, StrokeWidth = 2f, Color = SKColors.White };
+        canvas.DrawLine(p0, p1, tick);
 
         if (!string.IsNullOrEmpty(label))
-            DrawCenteredText(canvas, label, center.X, center.Y + radius + 12f, 9.5f, SKColor.Parse("#94A3B8"));
+            DrawCenteredText(canvas, label, center.X, center.Y + radius + 11f, 9f, SKColor.Parse("#8EA2C2"));
     }
 
     public static void DrawCenteredText(SKCanvas canvas, string text, float x, float y, float size, SKColor color)
@@ -234,8 +244,6 @@ public static class SkiaLightingHelper
         canvas.DrawText(text, x - width * 0.5f, y, font, paint);
     }
 
-    public static SKColor ParseHex(string hex, SKColor fallback)
-    {
-        return SKColor.TryParse(hex, out var c) ? c : fallback;
-    }
+    public static SKColor ParseHex(string hex, SKColor fallback) =>
+        SKColor.TryParse(hex, out var c) ? c : fallback;
 }

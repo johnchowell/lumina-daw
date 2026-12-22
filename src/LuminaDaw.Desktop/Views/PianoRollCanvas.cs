@@ -113,7 +113,7 @@ public sealed class PianoRollCanvas : GpuCanvasBase
             }
         }
 
-        SkiaLightingHelper.DrawGlassCard(canvas, new SKRect(2, 2, bounds.Width - 2, bounds.Height - 2), 10f, theme);
+        SkiaLightingHelper.DrawGlassCard(canvas, new SKRect(1, 1, bounds.Width - 1, bounds.Height - 1), 2.5f, theme);
 
         float gridBottom = bounds.Height - VelocityLaneH - 4;
         int visibleRows = (int)((gridBottom - TopHeader) / RowH);
@@ -145,10 +145,10 @@ public sealed class PianoRollCanvas : GpuCanvasBase
             using var sep = new SKPaint { Color = theme.GridMinor, StrokeWidth = 0.8f };
             canvas.DrawLine(KeyWidth, y + RowH, bounds.Width - 4, y + RowH, sep);
 
-            // Piano Key
+            // Sharp Piano Key
             var keyRect = new SKRect(6, y, KeyWidth - 2, y + RowH - 1);
-            using var keyFill = new SKPaint { Color = isBlack ? SKColor.Parse("#0F172A") : SKColor.Parse("#CBD5E1") };
-            canvas.DrawRoundRect(keyRect, 2f, 2f, keyFill);
+            using var keyFill = new SKPaint { Color = isBlack ? SKColor.Parse("#0B1122") : SKColor.Parse("#CBD5E1") };
+            canvas.DrawRect(keyRect, keyFill);
 
             if (pc == 0 || pc == 9)
             {
@@ -170,7 +170,7 @@ public sealed class PianoRollCanvas : GpuCanvasBase
         // Draw MIDI Notes + Inline MPE Pitch Curves + Velocity Bars
         if (clip is not null)
         {
-            SKColor accent = SkiaLightingHelper.ParseHex(clip.ColorHex, theme.AccentViolet);
+            SKColor accent = SkiaLightingHelper.ParseHex(clip.ColorHex, theme.AccentPink);
             foreach (var note in clip.Notes)
             {
                 int row = _topPitch - note.Pitch;
@@ -186,14 +186,14 @@ public sealed class PianoRollCanvas : GpuCanvasBase
                     IsAntialias = true,
                     Shader = SKShader.CreateLinearGradient(
                         new SKPoint(nRect.Left, nRect.Top), new SKPoint(nRect.Right, nRect.Bottom),
-                        [accent, theme.AccentCyan], SKShaderTileMode.Clamp)
+                        [theme.AccentBlue, theme.AccentPink], SKShaderTileMode.Clamp)
                 };
-                canvas.DrawRoundRect(nRect, 4f, 4f, nGrad);
+                canvas.DrawRoundRect(nRect, 1.5f, 1.5f, nGrad);
 
-                using var rim = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1f, Color = SKColors.White.WithAlpha(160) };
-                canvas.DrawRoundRect(nRect, 4f, 4f, rim);
+                using var rim = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1f, Color = theme.AccentYellow.WithAlpha(200) };
+                canvas.DrawRoundRect(nRect, 1.5f, 1.5f, rim);
 
-                // Inline MPE Pitch Curve drawn directly across note bar!
+                // Inline MPE Pitch Curve drawn directly across note bar
                 if (note.MpePitchCurve.Count >= 2)
                 {
                     using var mpePath = new SKPath();
@@ -205,15 +205,15 @@ public sealed class PianoRollCanvas : GpuCanvasBase
                         if (k == 0) mpePath.MoveTo(mx, my);
                         else mpePath.LineTo(mx, my);
                     }
-                    using var mpePen = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2f, Color = SKColor.Parse("#FDE047") };
+                    using var mpePen = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 2f, Color = theme.AccentYellow };
                     canvas.DrawPath(mpePath, mpePen);
                 }
 
                 // Velocity stalk in bottom lane
                 float velH = (note.Velocity / 127f) * (VelocityLaneH - 16f);
-                var velRect = new SKRect(x0, bounds.Height - 8 - velH, x0 + 6f, bounds.Height - 8);
-                using var velPaint = new SKPaint { IsAntialias = true, Color = accent.WithAlpha(220) };
-                canvas.DrawRoundRect(velRect, 2f, 2f, velPaint);
+                var velRect = new SKRect(x0, bounds.Height - 8 - velH, x0 + 5f, bounds.Height - 8);
+                using var velPaint = new SKPaint { IsAntialias = true, Color = accent.WithAlpha(235) };
+                canvas.DrawRect(velRect, velPaint);
             }
         }
 
@@ -221,6 +221,6 @@ public sealed class PianoRollCanvas : GpuCanvasBase
         double localPlay = _ui.Transport.CurrentBeat % Math.Max(1.0, clip?.LoopLengthBeats ?? 8.0);
         float px = KeyWidth + (float)(localPlay * PxPerBeat);
         if (px >= KeyWidth && px <= bounds.Width - 4)
-            SkiaLightingHelper.DrawEmissiveLine(canvas, new SKPoint(px, TopHeader), new SKPoint(px, bounds.Height - 6), theme.AccentCyan, 2f, 7f, bloom);
+            SkiaLightingHelper.DrawEmissiveLine(canvas, new SKPoint(px, TopHeader), new SKPoint(px, bounds.Height - 6), theme.AccentYellow, 1.8f, 6.5f, bloom);
     }
 }

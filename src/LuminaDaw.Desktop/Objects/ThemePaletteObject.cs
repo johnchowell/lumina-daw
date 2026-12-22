@@ -10,30 +10,32 @@ public enum VisualEffectsTier
     ReducedMotion
 }
 
-/// <summary>Theme palette, animated gradient stops, and lighting configuration.</summary>
+/// <summary>Sharp hardware studio palette in Electric Blue, Hot Pink, and Laser Yellow.</summary>
 public sealed class ThemePaletteObject : DomainObject
 {
     public VisualEffectsTier EffectsTier { get; set; } = VisualEffectsTier.Ultra;
     public float BloomIntensity { get; set; } = 1.0f;
-    public float GlassOpacity { get; set; } = 0.72f;
+    public float GlassOpacity { get; set; } = 0.84f;
+    public float CornerRadius { get; set; } = 2.5f;
 
-    public SKColor BgDeep { get; set; } = SKColor.Parse("#060812");
-    public SKColor BgMid { get; set; } = SKColor.Parse("#0D1226");
-    public SKColor GlassFill { get; set; } = new(16, 22, 42, 188);
-    public SKColor GlassBorderTop { get; set; } = new(255, 255, 255, 42);
-    public SKColor GlassBorderBottom { get; set; } = new(120, 170, 255, 18);
+    public SKColor BgDeep { get; set; } = SKColor.Parse("#050814");
+    public SKColor BgMid { get; set; } = SKColor.Parse("#0A1124");
+    public SKColor ChassisPanel { get; set; } = new(11, 17, 34, 224);
+    public SKColor RecessedWell { get; set; } = new(4, 7, 15, 240);
+    public SKColor GlassBorderTop { get; set; } = new(56, 189, 248, 72);
+    public SKColor GlassBorderBottom { get; set; } = new(255, 46, 151, 34);
 
-    public SKColor AccentCyan { get; set; } = SKColor.Parse("#22D3EE");
-    public SKColor AccentViolet { get; set; } = SKColor.Parse("#A855F7");
-    public SKColor AccentMagenta { get; set; } = SKColor.Parse("#F472B6");
-    public SKColor AccentAmber { get; set; } = SKColor.Parse("#F59E0B");
-    public SKColor AccentCrimson { get; set; } = SKColor.Parse("#EF4444");
-    public SKColor AccentEmerald { get; set; } = SKColor.Parse("#2DD4BF");
+    // Core Blue / Pink / Yellow Neon Trio
+    public SKColor AccentBlue { get; set; } = SKColor.Parse("#00B4FF");
+    public SKColor AccentElectricBlue { get; set; } = SKColor.Parse("#2563EB");
+    public SKColor AccentPink { get; set; } = SKColor.Parse("#FF2E97");
+    public SKColor AccentYellow { get; set; } = SKColor.Parse("#FFD60A");
+    public SKColor AccentDanger { get; set; } = SKColor.Parse("#FF2E63");
 
     public SKColor TextPrimary { get; set; } = SKColor.Parse("#F1F5F9");
-    public SKColor TextMuted { get; set; } = SKColor.Parse("#94A3B8");
-    public SKColor GridMajor { get; set; } = new(148, 163, 184, 40);
-    public SKColor GridMinor { get; set; } = new(148, 163, 184, 16);
+    public SKColor TextMuted { get; set; } = SKColor.Parse("#8EA2C2");
+    public SKColor GridMajor { get; set; } = new(56, 189, 248, 38);
+    public SKColor GridMinor { get; set; } = new(148, 163, 184, 15);
 
-    public ThemePaletteObject() => Name = "Lumina Obsidian Neon";
+    public ThemePaletteObject() => Name = "Lumina Precision Blue-Pink-Yellow";
 }

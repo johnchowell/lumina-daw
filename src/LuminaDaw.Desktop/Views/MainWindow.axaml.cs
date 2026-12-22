@@ -198,6 +198,14 @@ public partial class MainWindow : Window
             rtbPiano.Save(Path.Combine(dir, "lumina_pianoroll.png"));
         }
 
+        _ui.SwitchTab(StudioTabKind.MasteringExport);
+        await Task.Delay(180);
+        using (var rtbExp = new RenderTargetBitmap(pixelSize, new Vector(96, 96)))
+        {
+            rtbExp.Render(this);
+            rtbExp.Save(Path.Combine(dir, "lumina_export.png"));
+        }
+
         Close();
     }
 }

@@ -34,7 +34,7 @@ public sealed class ProjectObject : DomainObject
     public double TotalBeats { get; set; } = 64.0;
 
     public List<TrackObject> Tracks { get; set; } = new();
-    public BusTrackObject MasterBus { get; set; } = new() { Id = "MASTER", Name = "Master Out", IsMaster = true, VolumeDb = 0.0, ColorHex = "#F43F5E" };
+    public BusTrackObject MasterBus { get; set; } = new() { Id = "MASTER", Name = "Master Out", IsMaster = true, VolumeDb = 0.0, ColorHex = "#FF2E97" };
 
     public string ActiveBranch { get; set; } = "main";
     public string? HeadCommitId { get; set; }

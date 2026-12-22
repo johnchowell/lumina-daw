@@ -24,7 +24,7 @@ public sealed class AnalyzerCanvas : GpuCanvasBase
         bool bloom = theme.EffectsTier != VisualEffectsTier.ReducedMotion;
         var tel = _ui.Engine.Telemetry;
 
-        SkiaLightingHelper.DrawGlassCard(canvas, new SKRect(2, 2, bounds.Width - 2, bounds.Height - 2), 9f, theme);
+        SkiaLightingHelper.DrawGlassCard(canvas, new SKRect(1, 1, bounds.Width - 1, bounds.Height - 1), 2.5f, theme);
 
         float gonioW = Math.Min(138f, bounds.Height - 12f);
         float readoutW = 190f;
@@ -75,7 +75,7 @@ public sealed class AnalyzerCanvas : GpuCanvasBase
             Shader = SKShader.CreateLinearGradient(
                 new SKPoint(specRect.Left, specRect.Top),
                 new SKPoint(specRect.Right, specRect.Bottom),
-                [theme.AccentCyan.WithAlpha(115), theme.AccentViolet.WithAlpha(95), theme.AccentMagenta.WithAlpha(45)],
+                [theme.AccentBlue.WithAlpha(115), theme.AccentPink.WithAlpha(92), theme.AccentYellow.WithAlpha(55)],
                 SKShaderTileMode.Clamp)
         };
         canvas.DrawPath(fillPath, areaPaint);
@@ -87,7 +87,7 @@ public sealed class AnalyzerCanvas : GpuCanvasBase
                 IsAntialias = true,
                 Style = SKPaintStyle.Stroke,
                 StrokeWidth = 4.5f,
-                Color = theme.AccentCyan.WithAlpha(110),
+                Color = theme.AccentBlue.WithAlpha(120),
                 MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 5f)
             };
             canvas.DrawPath(linePath, glow);
@@ -100,18 +100,20 @@ public sealed class AnalyzerCanvas : GpuCanvasBase
             StrokeWidth = 1.8f,
             Shader = SKShader.CreateLinearGradient(
                 new SKPoint(specRect.Left, 0), new SKPoint(specRect.Right, 0),
-                [theme.AccentCyan, theme.AccentViolet, theme.AccentMagenta], SKShaderTileMode.Clamp)
+                [theme.AccentBlue, theme.AccentPink, theme.AccentYellow], SKShaderTileMode.Clamp)
         };
         canvas.DrawPath(linePath, stroke);
 
-        // Stereo Goniometer Scope
+        // Stereo Goniometer Scope (sharp recessed well)
         var gonioRect = new SKRect(specRect.Right + 12, 10, specRect.Right + 12 + gonioW, bounds.Height - 10);
-        using var scopeBg = new SKPaint { Color = new SKColor(6, 9, 18, 220), IsAntialias = true };
-        canvas.DrawRoundRect(gonioRect, 7f, 7f, scopeBg);
+        using var scopeBg = new SKPaint { Color = new SKColor(4, 7, 15, 238), IsAntialias = true };
+        canvas.DrawRoundRect(gonioRect, 2f, 2f, scopeBg);
+        using var scopeRim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 1f, Color = theme.AccentBlue.WithAlpha(90) };
+        canvas.DrawRoundRect(gonioRect, 2f, 2f, scopeRim);
         canvas.DrawLine(gonioRect.MidX, gonioRect.Top + 4, gonioRect.MidX, gonioRect.Bottom - 4, gridPen);
         canvas.DrawLine(gonioRect.Left + 4, gonioRect.MidY, gonioRect.Right - 4, gonioRect.MidY, gridPen);
 
-        using var dotPaint = new SKPaint { IsAntialias = true, Color = theme.AccentCyan.WithAlpha(200) };
+        using var dotPaint = new SKPaint { IsAntialias = true, Color = theme.AccentYellow.WithAlpha(220) };
         float scale = Math.Min(gonioRect.Width, gonioRect.Height) * 0.44f;
         for (int i = 0; i < tel.GoniometerX.Length; i++)
         {
@@ -122,19 +124,19 @@ public sealed class AnalyzerCanvas : GpuCanvasBase
 
         // Loudness & Phase Correlation Readouts
         float rx = gonioRect.Right + 14f;
-        using var lblFont = new SKFont(SKTypeface.Default, 10f);
+        using var lblFont = new SKFont(SKTypeface.Default, 9.5f);
         using var valFont = new SKFont(SKTypeface.Default, 14f);
         using var muted = new SKPaint { IsAntialias = true, Color = theme.TextMuted };
-        using var valCyan = new SKPaint { IsAntialias = true, Color = theme.AccentCyan };
-        using var valViolet = new SKPaint { IsAntialias = true, Color = theme.AccentViolet };
-        using var valEmerald = new SKPaint { IsAntialias = true, Color = theme.AccentEmerald };
+        using var valBlue = new SKPaint { IsAntialias = true, Color = theme.AccentBlue };
+        using var valPink = new SKPaint { IsAntialias = true, Color = theme.AccentPink };
+        using var valYellow = new SKPaint { IsAntialias = true, Color = theme.AccentYellow };
 
         canvas.DrawText("MOMENTARY LUFS", rx, 24, lblFont, muted);
-        canvas.DrawText($"{tel.MomentaryLufs:F1} LUFS", rx, 41, valFont, valCyan);
+        canvas.DrawText($"{tel.MomentaryLufs:F1} LUFS", rx, 41, valFont, valBlue);
 
         canvas.DrawText("TRUE PEAK (4x)", rx, 62, lblFont, muted);
-        canvas.DrawText($"{tel.TruePeakDbTp:F1} dBTP", rx, 79, valFont, valViolet);
+        canvas.DrawText($"{tel.TruePeakDbTp:F1} dBTP", rx, 79, valFont, valPink);
 
-        canvas.DrawText($"PHASE CORR: {tel.PhaseCorrelation:+0.00;-0.00}", rx, 100, lblFont, valEmerald);
+        canvas.DrawText($"PHASE CORR: {tel.PhaseCorrelation:+0.00;-0.00}", rx, 100, lblFont, valYellow);
     }
 }
