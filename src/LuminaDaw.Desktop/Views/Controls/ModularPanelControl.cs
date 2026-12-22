@@ -110,9 +110,9 @@ public sealed class ModularPanelControl : UserControl
         _titleText = new TextBlock
         {
             Text = title.ToUpperInvariant(),
-            FontSize = 9.5,
-            FontWeight = FontWeight.SemiBold,
-            LetterSpacing = 1.3,
+            FontSize = 10,
+            FontWeight = FontWeight.Normal,
+            LetterSpacing = 1.8,
             Foreground = Brush.Parse("#CBD5E1"),
             VerticalAlignment = VerticalAlignment.Center
         };

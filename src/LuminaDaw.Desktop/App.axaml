@@ -9,7 +9,12 @@
     <Style Selector="Window">
       <Setter Property="Background" Value="#060913" />
       <Setter Property="Foreground" Value="#E6EDF7" />
-      <Setter Property="FontFamily" Value="TeX Gyre Adventor, IBM Plex Sans Condensed, Segoe UI, sans-serif" />
+      <Setter Property="FontFamily" Value="Roboto Condensed, Roboto, Segoe UI, sans-serif" />
+      <Setter Property="FontWeight" Value="Light" />
+    </Style>
+
+    <Style Selector="TextBlock">
+      <Setter Property="LetterSpacing" Value="0.75" />
     </Style>
 
     <!-- Tight machined dark studio panel (thin 1px border) -->
@@ -20,16 +25,16 @@
       <Setter Property="CornerRadius" Value="2" />
     </Style>
 
-    <!-- Selected / Active primary button: flat surface (no inner gradient) + crisp 1px Electric Blue border -->
+    <!-- Selected / Active primary button: flat surface + crisp 1px Electric Blue border + slim tracked text -->
     <Style Selector="Button.accent-btn">
       <Setter Property="Background" Value="#1400B4FF" />
       <Setter Property="Foreground" Value="#F8FAFC" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="FontSize" Value="10.5" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="FontSize" Value="11" />
       <Setter Property="CornerRadius" Value="2" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BorderBrush" Value="#DD00B4FF" />
-      <Setter Property="Padding" Value="9,0" />
+      <Setter Property="Padding" Value="10,0" />
       <Setter Property="Height" Value="26" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -39,16 +44,16 @@
       <Setter Property="BorderBrush" Value="#FF38BDF8" />
     </Style>
 
-    <!-- Selected Yellow button: flat surface (no inner gradient) + crisp 1px Yellow border -->
+    <!-- Selected Yellow button -->
     <Style Selector="Button.yellow-btn">
       <Setter Property="Background" Value="#14FFD60A" />
       <Setter Property="Foreground" Value="#FFD60A" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="FontSize" Value="10.5" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="FontSize" Value="11" />
       <Setter Property="CornerRadius" Value="2" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BorderBrush" Value="#CCFFD60A" />
-      <Setter Property="Padding" Value="9,0" />
+      <Setter Property="Padding" Value="10,0" />
       <Setter Property="Height" Value="26" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -58,16 +63,16 @@
       <Setter Property="BorderBrush" Value="#FFFFD60A" />
     </Style>
 
-    <!-- Selected Pink button: flat surface (no inner gradient) + crisp 1px Pink border -->
+    <!-- Selected Pink button -->
     <Style Selector="Button.pink-btn">
       <Setter Property="Background" Value="#14FF2E97" />
       <Setter Property="Foreground" Value="#FF6BB6" />
-      <Setter Property="FontWeight" Value="SemiBold" />
-      <Setter Property="FontSize" Value="10.5" />
+      <Setter Property="FontWeight" Value="Normal" />
+      <Setter Property="FontSize" Value="11" />
       <Setter Property="CornerRadius" Value="2" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="BorderBrush" Value="#CCFF2E97" />
-      <Setter Property="Padding" Value="9,0" />
+      <Setter Property="Padding" Value="10,0" />
       <Setter Property="Height" Value="26" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
       <Setter Property="HorizontalContentAlignment" Value="Center" />
@@ -77,15 +82,15 @@
       <Setter Property="BorderBrush" Value="#FFFF2E97" />
     </Style>
 
-    <!-- Unselected button: frameless / no box border, flat transparent surface -->
+    <!-- Unselected button: frameless, slim Light weight with subtle letter spacing -->
     <Style Selector="Button.ghost-btn">
       <Setter Property="Background" Value="Transparent" />
-      <Setter Property="Foreground" Value="#9FB1CC" />
+      <Setter Property="Foreground" Value="#A4B7D1" />
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="2" />
-      <Setter Property="FontSize" Value="10.5" />
-      <Setter Property="FontWeight" Value="Medium" />
+      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontWeight" Value="Light" />
       <Setter Property="Padding" Value="8,0" />
       <Setter Property="Height" Value="26" />
       <Setter Property="VerticalContentAlignment" Value="Center" />
@@ -97,13 +102,14 @@
       <Setter Property="Foreground" Value="#F8FAFC" />
     </Style>
 
-    <!-- Sample rack item: clean frameless row with subtle hover tint -->
+    <!-- Sample rack item: clean frameless row -->
     <Style Selector="Button.sample-item">
       <Setter Property="Background" Value="#660E162B" />
       <Setter Property="BorderBrush" Value="Transparent" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="2" />
       <Setter Property="Padding" Value="7,4" />
+      <Setter Property="FontWeight" Value="Light" />
     </Style>
     <Style Selector="Button.sample-item:pointerover /template/ ContentPresenter">
       <Setter Property="Background" Value="#CC152240" />
@@ -117,7 +123,9 @@
       <Setter Property="BorderBrush" Value="#2E64748B" />
       <Setter Property="BorderThickness" Value="1" />
       <Setter Property="CornerRadius" Value="2" />
-      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="FontWeight" Value="Light" />
+      <Setter Property="LetterSpacing" Value="0.7" />
       <Setter Property="Padding" Value="7,3" />
       <Setter Property="Height" Value="26" />
       <Setter Property="MinHeight" Value="26" />
@@ -134,7 +142,8 @@
       <Setter Property="Foreground" Value="#DCE7F7" />
       <Setter Property="BorderThickness" Value="0" />
       <Setter Property="CornerRadius" Value="1" />
-      <Setter Property="FontSize" Value="11" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="FontWeight" Value="Light" />
       <Setter Property="Padding" Value="8,5" />
       <Setter Property="HorizontalAlignment" Value="Stretch" />
       <Setter Property="HorizontalContentAlignment" Value="Left" />

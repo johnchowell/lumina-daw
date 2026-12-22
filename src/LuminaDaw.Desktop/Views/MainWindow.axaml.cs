@@ -255,6 +255,7 @@ public partial class MainWindow : Window
         RefBtn.Classes.Set("ghost-btn", !_ui.Project.MasterBus.ReferenceSolo);
         FontBtn.Content = _ui.Theme.FontProfileName.ToUpperInvariant();
         FontFamily = new FontFamily(_ui.Theme.UiFontFamily);
+        FontWeight = _ui.Theme.IsLightWeight ? FontWeight.Light : FontWeight.Normal;
         TimecodeText.FontFamily = new FontFamily(_ui.Theme.MonoFontFamily);
         BpmText.FontFamily = new FontFamily(_ui.Theme.MonoFontFamily);
         InvalidateGpuChildren(this);
@@ -344,33 +345,22 @@ public partial class MainWindow : Window
         Directory.CreateDirectory(dir);
         var pixelSize = new PixelSize((int)Math.Max(1, Bounds.Width), (int)Math.Max(1, Bounds.Height));
 
-        // 1. Default Studio Layout with 4 distinct studio font pairings for comparison
-        _ui.SetFontProfile("Plex Cond");
+        // 1. Default Studio Layout: Roboto Slim (Roboto Condensed Light + extra letter spacing) & Roboto Light
+        _ui.SetFontProfile("Roboto Slim");
         RefreshHeaderControls();
         await Task.Delay(120);
         SaveWindowPng(outPath, pixelSize);
-        SaveWindowPng(Path.Combine(dir, "lumina_font_plex_cond.png"), pixelSize);
+        SaveWindowPng(Path.Combine(dir, "lumina_font_roboto_slim.png"), pixelSize);
 
-        _ui.SetFontProfile("Plex Mono");
+        _ui.SetFontProfile("Roboto Light");
         RefreshHeaderControls();
         await Task.Delay(120);
-        SaveWindowPng(Path.Combine(dir, "lumina_font_plex_mono.png"), pixelSize);
+        SaveWindowPng(Path.Combine(dir, "lumina_font_roboto_light.png"), pixelSize);
 
-        _ui.SetFontProfile("Adventor");
-        RefreshHeaderControls();
-        await Task.Delay(120);
-        SaveWindowPng(Path.Combine(dir, "lumina_font_adventor.png"), pixelSize);
-
-        _ui.SetFontProfile("Roboto Cond");
-        RefreshHeaderControls();
-        await Task.Delay(120);
-        SaveWindowPng(Path.Combine(dir, "lumina_font_roboto_cond.png"), pixelSize);
-
-        // Restore default geometric Adventor font for remaining layout shots
-        _ui.SetFontProfile("Adventor");
+        // Restore Roboto Slim default for remaining layout shots
+        _ui.SetFontProfile("Roboto Slim");
         RefreshHeaderControls();
         await Task.Delay(80);
-        SaveWindowPng(outPath, pixelSize);
 
         // 2. Wide Arrangement Layout
         _ui.LayoutCtrl.SwitchLayout("Wide Arrangement");

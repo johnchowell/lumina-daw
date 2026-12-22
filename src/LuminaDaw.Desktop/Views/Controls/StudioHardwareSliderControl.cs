@@ -91,16 +91,9 @@ public sealed class StudioHardwareSliderControl : GpuCanvasBase
         bool bloom = _theme.EffectsTier != VisualEffectsTier.ReducedMotion;
         float w = bounds.Width;
 
-        // Top parameter label & neon readout
-        using var lblFont = new SKFont(_theme.UiTypeface, 9.5f);
-        using var lblPaint = new SKPaint { IsAntialias = true, Color = _theme.TextMuted };
-        canvas.DrawText(Label.ToUpperInvariant(), 2, 10, lblFont, lblPaint);
-
-        string valStr = ValueFormatter(_value);
-        using var valFont = new SKFont(_theme.MonoTypeface, 9.8f);
-        using var valPaint = new SKPaint { IsAntialias = true, Color = _theme.AccentYellow, TextSize = 9.8f, Typeface = _theme.MonoTypeface };
-        float vw = valPaint.MeasureText(valStr);
-        canvas.DrawText(valStr, w - vw - 2, 10, valFont, valPaint);
+        // Top parameter label & tracked readout
+        SkiaLightingHelper.DrawTrackedText(canvas, Label.ToUpperInvariant(), 2, 10, 10f, _theme.TextMuted, _theme.UiTypeface, _theme.LetterSpacing);
+        SkiaLightingHelper.DrawTrackedText(canvas, ValueFormatter(_value), w - 2, 10, 9.8f, _theme.AccentYellow, _theme.MonoTypeface, 0.45f, alignRight: true);
 
         // Recessed thin hardware fader track
         float trackLeft = 7f;

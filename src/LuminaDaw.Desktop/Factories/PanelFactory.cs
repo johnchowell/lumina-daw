@@ -28,9 +28,9 @@ public static class PanelFactory
         row.Children.Add(new TextBlock
         {
             Text = title.ToUpperInvariant(),
-            FontSize = 10,
-            FontWeight = FontWeight.SemiBold,
-            LetterSpacing = 1.3,
+            FontSize = 10.5,
+            FontWeight = FontWeight.Normal,
+            LetterSpacing = 1.7,
             Foreground = Brush.Parse("#CBD5E1"),
             VerticalAlignment = VerticalAlignment.Center
         });
@@ -65,8 +65,8 @@ public static class PanelFactory
                         Spacing = 2,
                         Children =
                         {
-                            new TextBlock { Text = entry.Name, FontWeight = FontWeight.SemiBold, FontSize = 11.5, Foreground = Brush.Parse("#F1F5F9") },
-                            new TextBlock { Text = $"{entry.Category.ToUpperInvariant()}  |  {entry.Bpm:F0} BPM  |  {entry.MusicalKey}", FontSize = 9.5, Foreground = Brush.Parse("#8EA2C2") }
+                            new TextBlock { Text = entry.Name, FontWeight = FontWeight.Normal, FontSize = 12, LetterSpacing = 0.75, Foreground = Brush.Parse("#F1F5F9") },
+                            new TextBlock { Text = $"{entry.Category.ToUpperInvariant()}  |  {entry.Bpm:F0} BPM  |  {entry.MusicalKey}", FontWeight = FontWeight.Light, FontSize = 10, LetterSpacing = 0.8, Foreground = Brush.Parse("#8EA2C2") }
                         }
                     }
                 };

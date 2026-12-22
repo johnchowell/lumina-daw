@@ -171,7 +171,7 @@ public static class SkiaLightingHelper
     }
 
     /// <summary>Draws a machined studio rotary encoder with neon arc and indicator line.</summary>
-    public static void DrawRotaryKnob(SKCanvas canvas, SKPoint center, float radius, float normValue, SKColor accent, string label, bool enableBloom, SKTypeface? typeface = null)
+    public static void DrawRotaryKnob(SKCanvas canvas, SKPoint center, float radius, float normValue, SKColor accent, string label, bool enableBloom, SKTypeface? typeface = null, float tracking = 0.65f)
     {
         using var body = new SKPaint
         {
@@ -236,16 +236,51 @@ public static class SkiaLightingHelper
         canvas.DrawLine(p0, p1, tick);
 
         if (!string.IsNullOrEmpty(label))
-            DrawCenteredText(canvas, label, center.X, center.Y + radius + 11f, 9f, SKColor.Parse("#8EA2C2"), typeface);
+            DrawCenteredText(canvas, label, center.X, center.Y + radius + 11f, 9f, SKColor.Parse("#8EA2C2"), typeface, tracking);
     }
 
-    public static void DrawCenteredText(SKCanvas canvas, string text, float x, float y, float size, SKColor color, SKTypeface? typeface = null)
+    public static void DrawTrackedText(SKCanvas canvas, string text, float x, float y, float size, SKColor color, SKTypeface? typeface = null, float tracking = 0.7f, bool alignRight = false)
     {
+        if (string.IsNullOrEmpty(text)) return;
         var tf = typeface ?? SKTypeface.Default;
-        using var font = new SKFont(tf, size);
+        using var font = new SKFont(tf, size) { Subpixel = true };
         using var paint = new SKPaint { IsAntialias = true, Color = color, TextSize = size, Typeface = tf };
-        float width = paint.MeasureText(text);
-        canvas.DrawText(text, x - width * 0.5f, y, font, paint);
+
+        if (tracking <= 0.05f)
+        {
+            float drawX = alignRight ? x - paint.MeasureText(text) : x;
+            canvas.DrawText(text, drawX, y, font, paint);
+            return;
+        }
+
+        float totalW = MeasureTrackedWidth(paint, text, tracking);
+        float cursor = alignRight ? x - totalW : x;
+        for (int i = 0; i < text.Length; i++)
+        {
+            string ch = text.Substring(i, 1);
+            canvas.DrawText(ch, cursor, y, font, paint);
+            cursor += paint.MeasureText(ch) + tracking;
+        }
+    }
+
+    public static void DrawCenteredText(SKCanvas canvas, string text, float x, float y, float size, SKColor color, SKTypeface? typeface = null, float tracking = 0.7f)
+    {
+        if (string.IsNullOrEmpty(text)) return;
+        var tf = typeface ?? SKTypeface.Default;
+        using var paint = new SKPaint { IsAntialias = true, Color = color, TextSize = size, Typeface = tf };
+        float width = tracking <= 0.05f ? paint.MeasureText(text) : MeasureTrackedWidth(paint, text, tracking);
+        DrawTrackedText(canvas, text, x - width * 0.5f, y, size, color, tf, tracking);
+    }
+
+    private static float MeasureTrackedWidth(SKPaint paint, string text, float tracking)
+    {
+        float w = 0f;
+        for (int i = 0; i < text.Length; i++)
+        {
+            w += paint.MeasureText(text.Substring(i, 1));
+            if (i < text.Length - 1) w += tracking;
+        }
+        return w;
     }
 
     public static SKColor ParseHex(string hex, SKColor fallback) =>

@@ -122,21 +122,14 @@ public sealed class AnalyzerCanvas : GpuCanvasBase
             canvas.DrawCircle(gx, gy, 1.3f, dotPaint);
         }
 
-        // Loudness & Phase Correlation Readouts (tight vertical rhythm)
+        // Loudness & Phase Correlation Readouts (tracked)
         float rx = gonioRect.Right + 12f;
-        using var lblFont = new SKFont(theme.UiTypeface, 8.8f);
-        using var valFont = new SKFont(theme.MonoTypeface, 12.2f);
-        using var muted = new SKPaint { IsAntialias = true, Color = theme.TextMuted };
-        using var valBlue = new SKPaint { IsAntialias = true, Color = theme.AccentBlue };
-        using var valPink = new SKPaint { IsAntialias = true, Color = theme.AccentPink };
-        using var valYellow = new SKPaint { IsAntialias = true, Color = theme.AccentYellow };
+        SkiaLightingHelper.DrawTrackedText(canvas, "MOMENTARY LUFS", rx, 19, 9f, theme.TextMuted, theme.UiTypeface, theme.LetterSpacing + 0.25f);
+        SkiaLightingHelper.DrawTrackedText(canvas, $"{tel.MomentaryLufs:F1} LUFS", rx, 34, 12.2f, theme.AccentBlue, theme.MonoTypeface, 0.55f);
 
-        canvas.DrawText("MOMENTARY LUFS", rx, 19, lblFont, muted);
-        canvas.DrawText($"{tel.MomentaryLufs:F1} LUFS", rx, 34, valFont, valBlue);
+        SkiaLightingHelper.DrawTrackedText(canvas, "TRUE PEAK (4x)", rx, 52, 9f, theme.TextMuted, theme.UiTypeface, theme.LetterSpacing + 0.25f);
+        SkiaLightingHelper.DrawTrackedText(canvas, $"{tel.TruePeakDbTp:F1} dBTP", rx, 67, 12.2f, theme.AccentPink, theme.MonoTypeface, 0.55f);
 
-        canvas.DrawText("TRUE PEAK (4x)", rx, 52, lblFont, muted);
-        canvas.DrawText($"{tel.TruePeakDbTp:F1} dBTP", rx, 67, valFont, valPink);
-
-        canvas.DrawText($"PHASE CORR: {tel.PhaseCorrelation:+0.00;-0.00}", rx, 86, lblFont, valYellow);
+        SkiaLightingHelper.DrawTrackedText(canvas, $"PHASE CORR: {tel.PhaseCorrelation:+0.00;-0.00}", rx, 86, 9f, theme.AccentYellow, theme.MonoTypeface, 0.45f);
     }
 }

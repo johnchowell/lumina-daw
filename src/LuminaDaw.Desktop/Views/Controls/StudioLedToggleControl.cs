@@ -106,10 +106,8 @@ public sealed class StudioLedToggleControl : GpuCanvasBase
             canvas.DrawRect(ledRect, ledOff);
         }
 
-        // Uppercase studio label
-        using var labelFont = new SKFont(_theme.UiTypeface, 10f);
-        using var labelPaint = new SKPaint { IsAntialias = true, Color = _isChecked ? _theme.TextPrimary : _theme.TextMuted };
-        canvas.DrawText(Label, 17, bounds.MidY + 3.5f, labelFont, labelPaint);
+        // Uppercase studio label (tracked slim Roboto)
+        SkiaLightingHelper.DrawTrackedText(canvas, Label, 16, bounds.MidY + 3.5f, 10.5f, _isChecked ? _theme.TextPrimary : _theme.TextMuted, _theme.UiTypeface, _theme.LetterSpacing);
 
         // Right hardware state badge (ON / OFF)
         var badgeRect = new SKRect(bounds.Width - 34, 4, bounds.Width - 5, bounds.Height - 4);
@@ -118,6 +116,6 @@ public sealed class StudioLedToggleControl : GpuCanvasBase
         using var badgeRim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 0.8f, Color = _isChecked ? AccentColor : new SKColor(100, 116, 139, 70) };
         canvas.DrawRoundRect(badgeRect, 1.5f, 1.5f, badgeRim);
         SkiaLightingHelper.DrawCenteredText(canvas, _isChecked ? "ON" : "OFF", badgeRect.MidX, badgeRect.MidY + 3.2f, 8.2f,
-            _isChecked ? AccentColor : _theme.TextMuted, _theme.MonoTypeface);
+            _isChecked ? AccentColor : _theme.TextMuted, _theme.MonoTypeface, 0.5f);
     }
 }

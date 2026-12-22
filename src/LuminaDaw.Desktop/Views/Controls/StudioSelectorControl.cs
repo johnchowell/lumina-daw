@@ -76,21 +76,16 @@ public sealed class StudioSelectorControl : UserControl
             DrawChevron(canvas, leftBay.MidX, leftBay.MidY, -1, theme.AccentBlue);
             DrawChevron(canvas, rightBay.MidX, rightBay.MidY, +1, theme.AccentBlue);
 
-            // Center label + selected value
+            // Center label + tracked slim value
             string display = _owner.DisplayText;
             if (!string.IsNullOrEmpty(_owner.PrefixLabel))
             {
-                using var pFont = new SKFont(theme.UiTypeface, 7.8f);
-                using var pPaint = new SKPaint { IsAntialias = true, Color = theme.AccentBlue };
-                canvas.DrawText(_owner.PrefixLabel.ToUpperInvariant(), 29, 10f, pFont, pPaint);
-
-                using var vFont = new SKFont(theme.UiTypeface, 10.5f);
-                using var vPaint = new SKPaint { IsAntialias = true, Color = theme.TextPrimary };
-                canvas.DrawText(display, 29, 21.5f, vFont, vPaint);
+                SkiaLightingHelper.DrawTrackedText(canvas, _owner.PrefixLabel.ToUpperInvariant(), 29, 10f, 8f, theme.AccentBlue, theme.UiTypeface, theme.LetterSpacing + 0.3f);
+                SkiaLightingHelper.DrawTrackedText(canvas, display, 29, 21.5f, 11f, theme.TextPrimary, theme.UiTypeface, theme.LetterSpacing);
             }
             else
             {
-                SkiaLightingHelper.DrawCenteredText(canvas, display, bounds.MidX, bounds.MidY + 3.5f, 10.5f, theme.TextPrimary, theme.UiTypeface);
+                SkiaLightingHelper.DrawCenteredText(canvas, display, bounds.MidX, bounds.MidY + 3.5f, 10.8f, theme.TextPrimary, theme.UiTypeface, theme.LetterSpacing);
             }
         }
 

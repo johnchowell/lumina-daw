@@ -10,18 +10,24 @@ public enum VisualEffectsTier
     ReducedMotion
 }
 
-public sealed record StudioFontProfile(string ProfileName, string UiFontFamily, string MonoFontFamily);
+public sealed record StudioFontProfile(
+    string ProfileName,
+    string UiFontFamily,
+    string MonoFontFamily,
+    SKFontStyleWeight UiWeight = SKFontStyleWeight.Light,
+    SKFontStyleWeight MonoWeight = SKFontStyleWeight.Light,
+    float LetterSpacing = 0.75f);
 
-/// <summary>Sharp hardware studio palette and typography configuration in Electric Blue, Hot Pink, and Laser Yellow.</summary>
+/// <summary>Sharp hardware studio palette and slim tracked typography configuration in Electric Blue, Hot Pink, and Laser Yellow.</summary>
 public sealed class ThemePaletteObject : DomainObject
 {
     public static readonly StudioFontProfile[] BuiltInFontProfiles =
     [
-        new("Adventor", "TeX Gyre Adventor", "IBM Plex Mono"),
-        new("Plex Mono", "IBM Plex Mono", "IBM Plex Mono"),
-        new("Plex Cond", "IBM Plex Sans Condensed", "IBM Plex Mono"),
-        new("Roboto Cond", "Roboto Condensed", "Ubuntu Sans Mono"),
-        new("Lato Pro", "Lato", "IBM Plex Mono")
+        new("Roboto Slim", "Roboto Condensed", "IBM Plex Mono", SKFontStyleWeight.Light, SKFontStyleWeight.Light, 0.80f),
+        new("Roboto Light", "Roboto", "IBM Plex Mono", SKFontStyleWeight.Light, SKFontStyleWeight.Light, 0.65f),
+        new("Plex Cond", "IBM Plex Sans Condensed", "IBM Plex Mono", SKFontStyleWeight.Light, SKFontStyleWeight.Light, 0.60f),
+        new("Plex Mono", "IBM Plex Mono", "IBM Plex Mono", SKFontStyleWeight.Light, SKFontStyleWeight.Light, 0.45f),
+        new("Adventor", "TeX Gyre Adventor", "IBM Plex Mono", SKFontStyleWeight.Normal, SKFontStyleWeight.Light, 0.55f)
     ];
 
     public VisualEffectsTier EffectsTier { get; set; } = VisualEffectsTier.Ultra;
@@ -29,9 +35,11 @@ public sealed class ThemePaletteObject : DomainObject
     public float GlassOpacity { get; set; } = 0.84f;
     public float CornerRadius { get; set; } = 2.0f;
 
-    public string FontProfileName { get; private set; } = "Plex Cond";
-    public string UiFontFamily { get; private set; } = "IBM Plex Sans Condensed";
+    public string FontProfileName { get; private set; } = "Roboto Slim";
+    public string UiFontFamily { get; private set; } = "Roboto Condensed";
     public string MonoFontFamily { get; private set; } = "IBM Plex Mono";
+    public float LetterSpacing { get; private set; } = 0.80f;
+    public bool IsLightWeight { get; private set; } = true;
     public SKTypeface UiTypeface { get; private set; } = SKTypeface.Default;
     public SKTypeface MonoTypeface { get; private set; } = SKTypeface.Default;
 
@@ -57,7 +65,7 @@ public sealed class ThemePaletteObject : DomainObject
     public ThemePaletteObject()
     {
         Name = "Lumina Precision Blue-Pink-Yellow";
-        SetFontProfile("Adventor");
+        SetFontProfile("Roboto Slim");
     }
 
     public void SetFontProfile(string profileName)
@@ -67,8 +75,15 @@ public sealed class ThemePaletteObject : DomainObject
         FontProfileName = prof.ProfileName;
         UiFontFamily = prof.UiFontFamily;
         MonoFontFamily = prof.MonoFontFamily;
-        UiTypeface = SKTypeface.FromFamilyName(UiFontFamily) ?? SKTypeface.Default;
-        MonoTypeface = SKTypeface.FromFamilyName(MonoFontFamily) ?? UiTypeface;
+        LetterSpacing = prof.LetterSpacing;
+        IsLightWeight = prof.UiWeight <= SKFontStyleWeight.Light;
+
+        UiTypeface = SKTypeface.FromFamilyName(UiFontFamily, prof.UiWeight, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright)
+                     ?? SKTypeface.FromFamilyName(UiFontFamily)
+                     ?? SKTypeface.Default;
+        MonoTypeface = SKTypeface.FromFamilyName(MonoFontFamily, prof.MonoWeight, SKFontStyleWidth.Normal, SKFontStyleSlant.Upright)
+                       ?? SKTypeface.FromFamilyName(MonoFontFamily)
+                       ?? UiTypeface;
     }
 
     public string CycleFontProfile()
