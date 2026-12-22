@@ -238,6 +238,8 @@ public partial class MainWindow : Window
     private void RefreshHeaderControls()
     {
         PlayBtn.Content = _ui.Transport.IsPlaying ? "PAUSE" : "PLAY";
+        PlayBtn.Classes.Set("accent-btn", _ui.Transport.IsPlaying);
+        PlayBtn.Classes.Set("ghost-btn", !_ui.Transport.IsPlaying);
         RecBtn.Classes.Set("pink-btn", _ui.Transport.IsRecording);
         RecBtn.Classes.Set("ghost-btn", !_ui.Transport.IsRecording);
         LoopBtn.Classes.Set("yellow-btn", _ui.Project.IsLoopEnabled);

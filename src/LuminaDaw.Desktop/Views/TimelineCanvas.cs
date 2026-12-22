@@ -313,12 +313,15 @@ public sealed class TimelineCanvas : GpuCanvasBase
         canvas.DrawText($"{clip.Name} ({clip.Notes.Count} notes)", rect.Left + 6, rect.Top + 11.5f, font, txt);
     }
 
-    private static void DrawSmallPill(SKCanvas canvas, SKRect r, string label, SKColor bg, bool lit)
+    private static void DrawSmallPill(SKCanvas canvas, SKRect r, string label, SKColor accent, bool lit)
     {
-        using var fill = new SKPaint { IsAntialias = true, Color = bg };
-        canvas.DrawRoundRect(r, 1.5f, 1.5f, fill);
-        using var rim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 0.8f, Color = lit ? SKColors.White.WithAlpha(160) : new SKColor(148, 163, 184, 65) };
-        canvas.DrawRoundRect(r, 1.5f, 1.5f, rim);
-        SkiaLightingHelper.DrawCenteredText(canvas, label, r.MidX, r.MidY + 3.5f, 9f, lit ? SKColor.Parse("#040712") : SKColor.Parse("#CBD5E1"));
+        if (lit)
+        {
+            using var fill = new SKPaint { IsAntialias = true, Color = accent.WithAlpha(28) };
+            canvas.DrawRoundRect(r, 1.5f, 1.5f, fill);
+            using var rim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 1f, Color = accent };
+            canvas.DrawRoundRect(r, 1.5f, 1.5f, rim);
+        }
+        SkiaLightingHelper.DrawCenteredText(canvas, label, r.MidX, r.MidY + 3.5f, 9f, lit ? accent : SKColor.Parse("#8EA2C2"));
     }
 }

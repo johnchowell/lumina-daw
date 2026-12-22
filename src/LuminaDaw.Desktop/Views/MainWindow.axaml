@@ -20,28 +20,20 @@
         <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
 
           <!-- Left: Brand + BPM + Transport + Timecode -->
-          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
-            <Border Height="26" BorderBrush="#6600B4FF" BorderThickness="1" CornerRadius="2" Padding="8,0" VerticalAlignment="Center">
-              <Border.Background>
-                <LinearGradientBrush StartPoint="0%,0%" EndPoint="0%,100%">
-                  <GradientStop Color="#FF13203C" Offset="0" />
-                  <GradientStop Color="#FF090F1F" Offset="1" />
-                </LinearGradientBrush>
-              </Border.Background>
-              <TextBlock Text="LUMINA DAW" FontWeight="Bold" FontSize="11" Foreground="#F8FAFC" LetterSpacing="1.4" VerticalAlignment="Center" />
-            </Border>
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
+            <TextBlock Text="LUMINA DAW" FontWeight="Bold" FontSize="11.5" Foreground="#F8FAFC" LetterSpacing="1.6" VerticalAlignment="Center" Margin="4,0,8,0" />
 
-            <Border Height="26" Background="#F0040712" BorderBrush="#3364748B" BorderThickness="1" CornerRadius="2" Padding="7,0" VerticalAlignment="Center">
+            <Border Height="26" Background="#EE050814" BorderBrush="#2664748B" BorderThickness="1" CornerRadius="2" Padding="7,0" VerticalAlignment="Center">
               <TextBlock x:Name="BpmText" Text="124.0 BPM" FontFamily="Consolas, Monospace" FontSize="10.5" FontWeight="SemiBold" Foreground="#FFD60A" VerticalAlignment="Center" />
             </Border>
 
-            <Button x:Name="PlayBtn" Content="PLAY" Classes="accent-btn" MinWidth="52" Margin="4,0,0,0" />
-            <Button x:Name="StopBtn" Content="STOP" Classes="ghost-btn" MinWidth="46" />
-            <Button x:Name="RecBtn" Content="REC" Classes="ghost-btn" MinWidth="42" />
-            <Button x:Name="LoopBtn" Content="LOOP" Classes="ghost-btn" MinWidth="46" />
-            <Button x:Name="ClickBtn" Content="CLICK" Classes="ghost-btn" MinWidth="46" />
+            <Button x:Name="PlayBtn" Content="PLAY" Classes="accent-btn" MinWidth="50" Margin="4,0,0,0" />
+            <Button x:Name="StopBtn" Content="STOP" Classes="ghost-btn" MinWidth="44" />
+            <Button x:Name="RecBtn" Content="REC" Classes="ghost-btn" MinWidth="40" />
+            <Button x:Name="LoopBtn" Content="LOOP" Classes="ghost-btn" MinWidth="44" />
+            <Button x:Name="ClickBtn" Content="CLICK" Classes="ghost-btn" MinWidth="44" />
 
-            <Border Height="26" Background="#F0040712" BorderBrush="#4400B4FF" BorderThickness="1" CornerRadius="2" Padding="8,0" Margin="2,0,0,0" VerticalAlignment="Center">
+            <Border Height="26" Background="#EE050814" BorderBrush="#3300B4FF" BorderThickness="1" CornerRadius="2" Padding="8,0" Margin="2,0,0,0" VerticalAlignment="Center">
               <TextBlock x:Name="TimecodeText" Text="001:01:000" FontFamily="Consolas, Monospace" FontSize="12" FontWeight="Bold" Foreground="#00B4FF" VerticalAlignment="Center" />
             </Border>
           </StackPanel>

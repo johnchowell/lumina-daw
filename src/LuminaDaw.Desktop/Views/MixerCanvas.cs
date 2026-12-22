@@ -168,12 +168,15 @@ public sealed class MixerCanvas : GpuCanvasBase
         }
     }
 
-    private static void DrawPill(SKCanvas canvas, SKRect r, string text, SKColor bg, bool lit)
+    private static void DrawPill(SKCanvas canvas, SKRect r, string text, SKColor accent, bool lit)
     {
-        using var fill = new SKPaint { IsAntialias = true, Color = bg };
-        canvas.DrawRoundRect(r, 1.5f, 1.5f, fill);
-        using var rim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 0.8f, Color = lit ? SKColors.White.WithAlpha(160) : new SKColor(148, 163, 184, 65) };
-        canvas.DrawRoundRect(r, 1.5f, 1.5f, rim);
-        SkiaLightingHelper.DrawCenteredText(canvas, text, r.MidX, r.MidY + 3f, 8.6f, lit ? SKColor.Parse("#040712") : SKColor.Parse("#CBD5E1"));
+        if (lit)
+        {
+            using var fill = new SKPaint { IsAntialias = true, Color = accent.WithAlpha(28) };
+            canvas.DrawRoundRect(r, 1.5f, 1.5f, fill);
+            using var rim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 1f, Color = accent };
+            canvas.DrawRoundRect(r, 1.5f, 1.5f, rim);
+        }
+        SkiaLightingHelper.DrawCenteredText(canvas, text, r.MidX, r.MidY + 3f, 8.6f, lit ? accent : SKColor.Parse("#8EA2C2"));
     }
 }
