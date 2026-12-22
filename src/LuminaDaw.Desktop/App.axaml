@@ -1,0 +1,70 @@
+<Application xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             x:Class="LuminaDaw.Desktop.App"
+             RequestedThemeVariant="Dark">
+
+  <Application.Styles>
+    <FluentTheme />
+
+    <Style Selector="Window">
+      <Setter Property="Background" Value="#060812" />
+      <Setter Property="Foreground" Value="#F1F5F9" />
+      <Setter Property="FontFamily" Value="Inter, Segoe UI, SF Pro Display, sans-serif" />
+    </Style>
+
+    <Style Selector="Border.glass-panel">
+      <Setter Property="Background" Value="#B40E1428" />
+      <Setter Property="BorderBrush" Value="#2DFFFFFF" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="10" />
+    </Style>
+
+    <Style Selector="Button.accent-btn">
+      <Setter Property="Foreground" Value="#040814" />
+      <Setter Property="FontWeight" Value="SemiBold" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="12,6" />
+      <Setter Property="Background">
+        <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+          <GradientStop Color="#22D3EE" Offset="0" />
+          <GradientStop Color="#818CF8" Offset="0.55" />
+          <GradientStop Color="#C084FC" Offset="1" />
+        </LinearGradientBrush>
+      </Setter>
+    </Style>
+
+    <Style Selector="Button.ghost-btn">
+      <Setter Property="Background" Value="#88161F38" />
+      <Setter Property="Foreground" Value="#E2E8F0" />
+      <Setter Property="BorderBrush" Value="#2894A3B8" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="FontSize" Value="11.5" />
+      <Setter Property="Padding" Value="10,6" />
+    </Style>
+    <Style Selector="Button.ghost-btn:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#CC243259" />
+      <Setter Property="BorderBrush" Value="#8822D3EE" />
+    </Style>
+
+    <Style Selector="Button.sample-item">
+      <Setter Property="Background" Value="#66121A33" />
+      <Setter Property="BorderBrush" Value="#2294A3B8" />
+      <Setter Property="BorderThickness" Value="1" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="Padding" Value="9,6" />
+    </Style>
+    <Style Selector="Button.sample-item:pointerover /template/ ContentPresenter">
+      <Setter Property="Background" Value="#AA1E2B52" />
+      <Setter Property="BorderBrush" Value="#88A855F7" />
+    </Style>
+
+    <Style Selector="TextBox.studio-input">
+      <Setter Property="Background" Value="#990A0F20" />
+      <Setter Property="BorderBrush" Value="#3394A3B8" />
+      <Setter Property="CornerRadius" Value="7" />
+      <Setter Property="FontSize" Value="12" />
+    </Style>
+  </Application.Styles>
+</Application>

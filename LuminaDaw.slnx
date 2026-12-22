@@ -1,0 +1,12 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/LuminaDaw.Core/LuminaDaw.Core.csproj" />
+    <Project Path="src/LuminaDaw.Desktop/LuminaDaw.Desktop.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/LuminaDaw.Tests/LuminaDaw.Tests.csproj" />
+  </Folder>
+  <Project Path="../../../web/library-dotnet/src/Web.Library.Siql/Web.Library.Siql.csproj" />
+  <Project Path="../../../web/library-dotnet/src/Web.Library/Web.Library.csproj" />
+  <Project Path="../../../web/siql/dotnet/SiQL/SiQL.csproj" />
+</Solution>

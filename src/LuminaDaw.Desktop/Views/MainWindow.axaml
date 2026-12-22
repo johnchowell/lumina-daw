@@ -1,0 +1,88 @@
+<Window xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        x:Class="LuminaDaw.Desktop.Views.MainWindow"
+        Title="LuminaDAW Studio — 64-bit Hardware-Accelerated Audio Workstation"
+        Width="1540"
+        Height="920"
+        MinWidth="1120"
+        MinHeight="700"
+        WindowStartupLocation="CenterScreen">
+
+  <Grid>
+    <!-- Layer 0: Full-window GPU SkSL Animated Mesh Gradient Backdrop -->
+    <ContentControl x:Name="BackdropHost" />
+
+    <!-- Layer 1: Translucent Glass Studio Shell -->
+    <Grid RowDefinitions="60,*,136,28" Margin="10">
+
+      <!-- Top Transport & Workspace Bar -->
+      <Border Grid.Row="0" Classes="glass-panel" Padding="12,8" Margin="0,0,0,8">
+        <Grid ColumnDefinitions="Auto,*,Auto">
+
+          <!-- Brand & Transport Controls -->
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="8" VerticalAlignment="Center">
+            <Border CornerRadius="8" Padding="10,5">
+              <Border.Background>
+                <LinearGradientBrush StartPoint="0%,0%" EndPoint="100%,100%">
+                  <GradientStop Color="#22D3EE" Offset="0" />
+                  <GradientStop Color="#A855F7" Offset="0.6" />
+                  <GradientStop Color="#F472B6" Offset="1" />
+                </LinearGradientBrush>
+              </Border.Background>
+              <TextBlock Text="LUMINA DAW" FontWeight="Bold" FontSize="12.5" Foreground="#050814" LetterSpacing="1.2" />
+            </Border>
+
+            <Button x:Name="PlayBtn" Content="PLAY" Classes="accent-btn" />
+            <Button x:Name="StopBtn" Content="STOP" Classes="ghost-btn" />
+            <Button x:Name="RecBtn" Content="REC" Classes="ghost-btn" />
+            <Button x:Name="LoopBtn" Content="LOOP" Classes="ghost-btn" />
+            <Button x:Name="ClickBtn" Content="CLICK" Classes="ghost-btn" />
+
+            <Border Background="#CC060A16" BorderBrush="#4422D3EE" BorderThickness="1" CornerRadius="7" Padding="10,4" VerticalAlignment="Center">
+              <StackPanel Orientation="Horizontal" Spacing="10">
+                <TextBlock x:Name="TimecodeText" Text="001:01:000" FontFamily="Consolas, Monospace" FontSize="14" FontWeight="Bold" Foreground="#22D3EE" />
+                <TextBlock x:Name="BpmText" Text="124.0 BPM" FontFamily="Consolas, Monospace" FontSize="12" Foreground="#C084FC" VerticalAlignment="Center" />
+              </StackPanel>
+            </Border>
+          </StackPanel>
+
+          <!-- Workspace Mode Switcher -->
+          <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" VerticalAlignment="Center" Spacing="6">
+            <Button x:Name="TabTimelineBtn" Content="Timeline" Classes="accent-btn" />
+            <Button x:Name="TabPianoBtn" Content="Piano Roll" Classes="ghost-btn" />
+            <Button x:Name="TabMixerBtn" Content="Mixer" Classes="ghost-btn" />
+            <Button x:Name="TabExportBtn" Content="Mastering &amp; Export" Classes="ghost-btn" />
+            <Button x:Name="TabGitBtn" Content="Version Control" Classes="ghost-btn" />
+            <Button x:Name="TabDriverBtn" Content="Audio Drivers" Classes="ghost-btn" />
+          </StackPanel>
+
+          <!-- Control Room & Visual FX Tier -->
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <Button x:Name="MonoBtn" Content="MONO" Classes="ghost-btn" />
+            <Button x:Name="DimBtn" Content="DIM" Classes="ghost-btn" />
+            <Button x:Name="RefBtn" Content="REF A/B" Classes="ghost-btn" />
+            <Button x:Name="FxTierBtn" Content="FX: ULTRA" Classes="ghost-btn" />
+          </StackPanel>
+        </Grid>
+      </Border>
+
+      <!-- Center 3-Column Studio Body -->
+      <Grid Grid.Row="1" ColumnDefinitions="244,*,284" Margin="0,0,0,8">
+        <ContentControl Grid.Column="0" x:Name="LeftBrowserHost" Margin="0,0,8,0" />
+        <ContentControl Grid.Column="1" x:Name="CenterWorkspaceHost" Margin="0,0,8,0" />
+        <ContentControl Grid.Column="2" x:Name="RightInspectorHost" />
+      </Grid>
+
+      <!-- Bottom Real-Time GPU Spectrum, Goniometer & Loudness Deck -->
+      <ContentControl Grid.Row="2" x:Name="BottomAnalyzerHost" Margin="0,0,0,8" />
+
+      <!-- Footer Telemetry & Status Strip -->
+      <Border Grid.Row="3" Classes="glass-panel" Padding="10,4">
+        <Grid ColumnDefinitions="*,Auto">
+          <TextBlock x:Name="StatusText" Grid.Column="0" Text="LuminaDAW Ready" FontSize="11" Foreground="#94A3B8" VerticalAlignment="Center" />
+          <TextBlock x:Name="EngineBadge" Grid.Column="1" Text="64-bit Float | GPU Skia | SiQL Library" FontSize="11" Foreground="#38BDF8" VerticalAlignment="Center" />
+        </Grid>
+      </Border>
+    </Grid>
+  </Grid>
+</Window>
