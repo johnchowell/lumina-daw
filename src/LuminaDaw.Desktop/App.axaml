@@ -9,7 +9,7 @@
     <Style Selector="Window">
       <Setter Property="Background" Value="#060913" />
       <Setter Property="Foreground" Value="#E6EDF7" />
-      <Setter Property="FontFamily" Value="Inter, Segoe UI, SF Pro Display, sans-serif" />
+      <Setter Property="FontFamily" Value="TeX Gyre Adventor, IBM Plex Sans Condensed, Segoe UI, sans-serif" />
     </Style>
 
     <!-- Tight machined dark studio panel (thin 1px border) -->

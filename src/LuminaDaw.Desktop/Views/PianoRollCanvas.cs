@@ -119,13 +119,13 @@ public sealed class PianoRollCanvas : GpuCanvasBase
         int visibleRows = (int)((gridBottom - TopHeader) / RowH);
 
         // Header instruction strip
-        using var hdrFont = new SKFont(SKTypeface.Default, 11f);
+        using var hdrFont = new SKFont(theme.UiTypeface, 10.5f);
         using var hdrTxt = new SKPaint { IsAntialias = true, Color = theme.TextPrimary };
         string clipTitle = clip is not null ? $"Piano Roll: {clip.Name} | Scale: A {clip.ScaleName} | Left-Click: Draw | Right-Drag: Paint-Delete" : "Select a MIDI Track";
         canvas.DrawText(clipTitle, 14, 19, hdrFont, hdrTxt);
 
         // Piano keys & scale-highlighted horizontal lanes
-        using var keyFont = new SKFont(SKTypeface.Default, 9.5f);
+        using var keyFont = new SKFont(theme.MonoTypeface, 9f);
         for (int r = 0; r < visibleRows; r++)
         {
             int pitch = _topPitch - r;

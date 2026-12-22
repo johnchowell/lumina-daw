@@ -80,17 +80,17 @@ public sealed class StudioSelectorControl : UserControl
             string display = _owner.DisplayText;
             if (!string.IsNullOrEmpty(_owner.PrefixLabel))
             {
-                using var pFont = new SKFont(SKTypeface.Default, 8f);
+                using var pFont = new SKFont(theme.UiTypeface, 7.8f);
                 using var pPaint = new SKPaint { IsAntialias = true, Color = theme.AccentBlue };
                 canvas.DrawText(_owner.PrefixLabel.ToUpperInvariant(), 29, 10f, pFont, pPaint);
 
-                using var vFont = new SKFont(SKTypeface.Default, 10.5f);
+                using var vFont = new SKFont(theme.UiTypeface, 10.5f);
                 using var vPaint = new SKPaint { IsAntialias = true, Color = theme.TextPrimary };
                 canvas.DrawText(display, 29, 21.5f, vFont, vPaint);
             }
             else
             {
-                SkiaLightingHelper.DrawCenteredText(canvas, display, bounds.MidX, bounds.MidY + 3.5f, 10.5f, theme.TextPrimary);
+                SkiaLightingHelper.DrawCenteredText(canvas, display, bounds.MidX, bounds.MidY + 3.5f, 10.5f, theme.TextPrimary, theme.UiTypeface);
             }
         }
 

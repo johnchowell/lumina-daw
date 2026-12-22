@@ -82,6 +82,18 @@ public sealed class StudioUiController : BaseController
         SetStatus($"Visual Effects Tier: {Theme.EffectsTier}");
     }
 
+    public void CycleFontProfile()
+    {
+        string next = Theme.CycleFontProfile();
+        SetStatus($"Typography: {next} ({Theme.UiFontFamily} / {Theme.MonoFontFamily})");
+    }
+
+    public void SetFontProfile(string profileName)
+    {
+        Theme.SetFontProfile(profileName);
+        SetStatus($"Typography: {Theme.FontProfileName} ({Theme.UiFontFamily} / {Theme.MonoFontFamily})");
+    }
+
     public void SetStatus(string message)
     {
         StatusBanner = message;

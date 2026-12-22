@@ -112,7 +112,7 @@ public sealed class TimelineCanvas : GpuCanvasBase
         // Beat & bar vertical grid lines
         using var majorPen = new SKPaint { Color = theme.GridMajor, StrokeWidth = 1f };
         using var minorPen = new SKPaint { Color = theme.GridMinor, StrokeWidth = 1f };
-        using var rulerFont = new SKFont(SKTypeface.Default, 10.5f);
+        using var rulerFont = new SKFont(theme.MonoTypeface, 10f);
         using var rulerText = new SKPaint { IsAntialias = true, Color = theme.TextMuted };
 
         int totalBeats = (int)_ui.Project.TotalBeats;
@@ -150,18 +150,18 @@ public sealed class TimelineCanvas : GpuCanvasBase
             using var stripe = new SKPaint { Color = accent, IsAntialias = true };
             canvas.DrawRect(new SKRect(hdrRect.Left + 0.5f, hdrRect.Top + 1, hdrRect.Left + 2f, hdrRect.Bottom - 1), stripe);
 
-            using var titleFont = new SKFont(SKTypeface.Default, 11.5f);
+            using var titleFont = new SKFont(theme.UiTypeface, 11.5f);
             using var titlePaint = new SKPaint { IsAntialias = true, Color = theme.TextPrimary };
             canvas.DrawText(track.Name, hdrRect.Left + 11, hdrRect.Top + 17, titleFont, titlePaint);
 
-            using var subFont = new SKFont(SKTypeface.Default, 9f);
+            using var subFont = new SKFont(theme.MonoTypeface, 8.8f);
             using var subPaint = new SKPaint { IsAntialias = true, Color = theme.TextMuted };
             canvas.DrawText($"{track.TrackKind.ToUpperInvariant()} | {track.VolumeDb:+0.0;-0.0;0.0} dB | {track.Effects.Count} FX", hdrRect.Left + 11, hdrRect.Top + 30, subFont, subPaint);
 
             // Compact M / S / ARM hardware LED buttons
-            DrawSmallPill(canvas, new SKRect(12, y0 + 38, 36, y0 + 56), "M", track.IsMuted ? theme.AccentYellow : new SKColor(20, 29, 52, 230), track.IsMuted);
-            DrawSmallPill(canvas, new SKRect(40, y0 + 38, 64, y0 + 56), "S", track.IsSolo ? theme.AccentBlue : new SKColor(20, 29, 52, 230), track.IsSolo);
-            DrawSmallPill(canvas, new SKRect(68, y0 + 38, 102, y0 + 56), "ARM", track.IsArmed ? theme.AccentPink : new SKColor(20, 29, 52, 230), track.IsArmed);
+            DrawSmallPill(canvas, new SKRect(12, y0 + 38, 36, y0 + 56), "M", track.IsMuted ? theme.AccentYellow : new SKColor(20, 29, 52, 230), track.IsMuted, theme.UiTypeface);
+            DrawSmallPill(canvas, new SKRect(40, y0 + 38, 64, y0 + 56), "S", track.IsSolo ? theme.AccentBlue : new SKColor(20, 29, 52, 230), track.IsSolo, theme.UiTypeface);
+            DrawSmallPill(canvas, new SKRect(68, y0 + 38, 102, y0 + 56), "ARM", track.IsArmed ? theme.AccentPink : new SKColor(20, 29, 52, 230), track.IsArmed, theme.UiTypeface);
 
             // Mini Dual LED Meter inside header right
             float mL = (float)Math.Clamp(track.PeakLeft, 0.0, 1.0);
@@ -263,7 +263,7 @@ public sealed class TimelineCanvas : GpuCanvasBase
             }
         }
 
-        using var font = new SKFont(SKTypeface.Default, 9.5f);
+        using var font = new SKFont(theme.UiTypeface, 9.5f);
         using var txt = new SKPaint { IsAntialias = true, Color = theme.TextPrimary };
         string badge = clip.ClipEffects.Count > 0 ? $" [FX:{clip.ClipEffects.Count}]" : "";
         canvas.DrawText(clip.Name + badge, rect.Left + 6, rect.Top + 11.5f, font, txt);
@@ -308,12 +308,12 @@ public sealed class TimelineCanvas : GpuCanvasBase
             }
         }
 
-        using var font = new SKFont(SKTypeface.Default, 9.5f);
+        using var font = new SKFont(theme.UiTypeface, 9.5f);
         using var txt = new SKPaint { IsAntialias = true, Color = theme.TextPrimary };
         canvas.DrawText($"{clip.Name} ({clip.Notes.Count} notes)", rect.Left + 6, rect.Top + 11.5f, font, txt);
     }
 
-    private static void DrawSmallPill(SKCanvas canvas, SKRect r, string label, SKColor accent, bool lit)
+    private static void DrawSmallPill(SKCanvas canvas, SKRect r, string label, SKColor accent, bool lit, SKTypeface tf)
     {
         if (lit)
         {
@@ -322,6 +322,6 @@ public sealed class TimelineCanvas : GpuCanvasBase
             using var rim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 1f, Color = accent };
             canvas.DrawRoundRect(r, 1.5f, 1.5f, rim);
         }
-        SkiaLightingHelper.DrawCenteredText(canvas, label, r.MidX, r.MidY + 3.5f, 9f, lit ? accent : SKColor.Parse("#8EA2C2"));
+        SkiaLightingHelper.DrawCenteredText(canvas, label, r.MidX, r.MidY + 3.5f, 9f, lit ? accent : SKColor.Parse("#8EA2C2"), tf);
     }
 }

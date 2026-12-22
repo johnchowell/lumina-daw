@@ -109,23 +109,23 @@ public sealed class MixerCanvas : GpuCanvasBase
 
             // Track name
             string shortName = ch.Name.Length > 12 ? ch.Name[..12] : ch.Name;
-            SkiaLightingHelper.DrawCenteredText(canvas, shortName, card.MidX, card.Top + 22, 10.5f, theme.TextPrimary);
+            SkiaLightingHelper.DrawCenteredText(canvas, shortName, card.MidX, card.Top + 22, 10.5f, theme.TextPrimary, theme.UiTypeface);
 
             // Rotary Pan Knob
             float panNorm = (float)((ch.Pan + 1.0) * 0.5);
-            SkiaLightingHelper.DrawRotaryKnob(canvas, new SKPoint(card.MidX, card.Top + 48), 14f, panNorm, accent, $"PAN {ch.Pan:+0.0;-0.0;C}", bloom);
+            SkiaLightingHelper.DrawRotaryKnob(canvas, new SKPoint(card.MidX, card.Top + 48), 14f, panNorm, accent, $"PAN {ch.Pan:+0.0;-0.0;C}", bloom, theme.MonoTypeface);
 
             // M/S or Master Control Room (MONO / DIM / REF) buttons
             if (ch is BusTrackObject bus && bus.IsMaster)
             {
-                DrawPill(canvas, new SKRect(card.Left + 5, 92, card.Left + 34, 112), "MNO", bus.MonoCheck ? theme.AccentYellow : new SKColor(18, 26, 48, 230), bus.MonoCheck);
-                DrawPill(canvas, new SKRect(card.Left + 36, 92, card.Left + 64, 112), "DIM", bus.DimActive ? theme.AccentPink : new SKColor(18, 26, 48, 230), bus.DimActive);
-                DrawPill(canvas, new SKRect(card.Left + 66, 92, card.Right - 5, 112), "REF", bus.ReferenceSolo ? theme.AccentBlue : new SKColor(18, 26, 48, 230), bus.ReferenceSolo);
+                DrawPill(canvas, new SKRect(card.Left + 5, 92, card.Left + 34, 112), "MNO", bus.MonoCheck ? theme.AccentYellow : new SKColor(18, 26, 48, 230), bus.MonoCheck, theme.UiTypeface);
+                DrawPill(canvas, new SKRect(card.Left + 36, 92, card.Left + 64, 112), "DIM", bus.DimActive ? theme.AccentPink : new SKColor(18, 26, 48, 230), bus.DimActive, theme.UiTypeface);
+                DrawPill(canvas, new SKRect(card.Left + 66, 92, card.Right - 5, 112), "REF", bus.ReferenceSolo ? theme.AccentBlue : new SKColor(18, 26, 48, 230), bus.ReferenceSolo, theme.UiTypeface);
             }
             else
             {
-                DrawPill(canvas, new SKRect(card.Left + 7, 92, card.MidX - 2, 112), "MUTE", ch.IsMuted ? theme.AccentYellow : new SKColor(18, 26, 48, 230), ch.IsMuted);
-                DrawPill(canvas, new SKRect(card.MidX + 2, 92, card.Right - 7, 112), "SOLO", ch.IsSolo ? theme.AccentBlue : new SKColor(18, 26, 48, 230), ch.IsSolo);
+                DrawPill(canvas, new SKRect(card.Left + 7, 92, card.MidX - 2, 112), "MUTE", ch.IsMuted ? theme.AccentYellow : new SKColor(18, 26, 48, 230), ch.IsMuted, theme.UiTypeface);
+                DrawPill(canvas, new SKRect(card.MidX + 2, 92, card.Right - 7, 112), "SOLO", ch.IsSolo ? theme.AccentBlue : new SKColor(18, 26, 48, 230), ch.IsSolo, theme.UiTypeface);
             }
 
             // Fader Track + Dual LED Peak Meters
@@ -164,11 +164,11 @@ public sealed class MixerCanvas : GpuCanvasBase
             SkiaLightingHelper.DrawLedMeter(canvas, new SKRect(card.Right - 17, faderTop, card.Right - 7, faderBottom), (float)pkR, (float)ch.RmsRight, bloom);
 
             // dB readout footer
-            SkiaLightingHelper.DrawCenteredText(canvas, $"{ch.VolumeDb:+0.0;-0.0;0.0} dB", card.MidX, card.Bottom - 12, 9f, theme.TextMuted);
+            SkiaLightingHelper.DrawCenteredText(canvas, $"{ch.VolumeDb:+0.0;-0.0;0.0} dB", card.MidX, card.Bottom - 12, 9f, theme.TextMuted, theme.MonoTypeface);
         }
     }
 
-    private static void DrawPill(SKCanvas canvas, SKRect r, string text, SKColor accent, bool lit)
+    private static void DrawPill(SKCanvas canvas, SKRect r, string text, SKColor accent, bool lit, SKTypeface tf)
     {
         if (lit)
         {
@@ -177,6 +177,6 @@ public sealed class MixerCanvas : GpuCanvasBase
             using var rim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 1f, Color = accent };
             canvas.DrawRoundRect(r, 1.5f, 1.5f, rim);
         }
-        SkiaLightingHelper.DrawCenteredText(canvas, text, r.MidX, r.MidY + 3f, 8.6f, lit ? accent : SKColor.Parse("#8EA2C2"));
+        SkiaLightingHelper.DrawCenteredText(canvas, text, r.MidX, r.MidY + 3f, 8.6f, lit ? accent : SKColor.Parse("#8EA2C2"), tf);
     }
 }

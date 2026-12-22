@@ -232,6 +232,7 @@ public partial class MainWindow : Window
         MonoBtn.Click += (_, _) => _ui.Engine.ToggleControlRoomMono();
         DimBtn.Click += (_, _) => _ui.Engine.ToggleControlRoomDim();
         RefBtn.Click += (_, _) => _ui.Engine.ToggleReferenceSolo();
+        FontBtn.Click += (_, _) => _ui.CycleFontProfile();
         FxTierBtn.Click += (_, _) => _ui.CycleEffectsTier();
     }
 
@@ -252,6 +253,12 @@ public partial class MainWindow : Window
         DimBtn.Classes.Set("ghost-btn", !_ui.Project.MasterBus.DimActive);
         RefBtn.Classes.Set("accent-btn", _ui.Project.MasterBus.ReferenceSolo);
         RefBtn.Classes.Set("ghost-btn", !_ui.Project.MasterBus.ReferenceSolo);
+        FontBtn.Content = _ui.Theme.FontProfileName.ToUpperInvariant();
+        FontFamily = new FontFamily(_ui.Theme.UiFontFamily);
+        TimecodeText.FontFamily = new FontFamily(_ui.Theme.MonoFontFamily);
+        BpmText.FontFamily = new FontFamily(_ui.Theme.MonoFontFamily);
+        InvalidateGpuChildren(this);
+
         FxTierBtn.Content = _ui.Theme.EffectsTier switch
         {
             Objects.VisualEffectsTier.Ultra => "FX: HI",
@@ -281,6 +288,13 @@ public partial class MainWindow : Window
         };
         if (_modules.TryGetValue("workspace", out var wsMod))
             wsMod.Title = wsTitle;
+    }
+
+    private static void InvalidateGpuChildren(Visual root)
+    {
+        if (root is GpuCanvasBase gpu) gpu.InvalidateVisual();
+        foreach (var child in Avalonia.VisualTree.VisualExtensions.GetVisualChildren(root))
+            InvalidateGpuChildren(child);
     }
 
     private void SetTabStyle(Button btn, StudioTabKind kind)
@@ -330,7 +344,32 @@ public partial class MainWindow : Window
         Directory.CreateDirectory(dir);
         var pixelSize = new PixelSize((int)Math.Max(1, Bounds.Width), (int)Math.Max(1, Bounds.Height));
 
-        // 1. Default Studio Layout (Timeline)
+        // 1. Default Studio Layout with 4 distinct studio font pairings for comparison
+        _ui.SetFontProfile("Plex Cond");
+        RefreshHeaderControls();
+        await Task.Delay(120);
+        SaveWindowPng(outPath, pixelSize);
+        SaveWindowPng(Path.Combine(dir, "lumina_font_plex_cond.png"), pixelSize);
+
+        _ui.SetFontProfile("Plex Mono");
+        RefreshHeaderControls();
+        await Task.Delay(120);
+        SaveWindowPng(Path.Combine(dir, "lumina_font_plex_mono.png"), pixelSize);
+
+        _ui.SetFontProfile("Adventor");
+        RefreshHeaderControls();
+        await Task.Delay(120);
+        SaveWindowPng(Path.Combine(dir, "lumina_font_adventor.png"), pixelSize);
+
+        _ui.SetFontProfile("Roboto Cond");
+        RefreshHeaderControls();
+        await Task.Delay(120);
+        SaveWindowPng(Path.Combine(dir, "lumina_font_roboto_cond.png"), pixelSize);
+
+        // Restore default geometric Adventor font for remaining layout shots
+        _ui.SetFontProfile("Adventor");
+        RefreshHeaderControls();
+        await Task.Delay(80);
         SaveWindowPng(outPath, pixelSize);
 
         // 2. Wide Arrangement Layout

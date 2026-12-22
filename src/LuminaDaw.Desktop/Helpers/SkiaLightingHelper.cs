@@ -171,7 +171,7 @@ public static class SkiaLightingHelper
     }
 
     /// <summary>Draws a machined studio rotary encoder with neon arc and indicator line.</summary>
-    public static void DrawRotaryKnob(SKCanvas canvas, SKPoint center, float radius, float normValue, SKColor accent, string label, bool enableBloom)
+    public static void DrawRotaryKnob(SKCanvas canvas, SKPoint center, float radius, float normValue, SKColor accent, string label, bool enableBloom, SKTypeface? typeface = null)
     {
         using var body = new SKPaint
         {
@@ -236,13 +236,14 @@ public static class SkiaLightingHelper
         canvas.DrawLine(p0, p1, tick);
 
         if (!string.IsNullOrEmpty(label))
-            DrawCenteredText(canvas, label, center.X, center.Y + radius + 11f, 9f, SKColor.Parse("#8EA2C2"));
+            DrawCenteredText(canvas, label, center.X, center.Y + radius + 11f, 9f, SKColor.Parse("#8EA2C2"), typeface);
     }
 
-    public static void DrawCenteredText(SKCanvas canvas, string text, float x, float y, float size, SKColor color)
+    public static void DrawCenteredText(SKCanvas canvas, string text, float x, float y, float size, SKColor color, SKTypeface? typeface = null)
     {
-        using var font = new SKFont(SKTypeface.Default, size);
-        using var paint = new SKPaint { IsAntialias = true, Color = color, TextSize = size };
+        var tf = typeface ?? SKTypeface.Default;
+        using var font = new SKFont(tf, size);
+        using var paint = new SKPaint { IsAntialias = true, Color = color, TextSize = size, Typeface = tf };
         float width = paint.MeasureText(text);
         canvas.DrawText(text, x - width * 0.5f, y, font, paint);
     }

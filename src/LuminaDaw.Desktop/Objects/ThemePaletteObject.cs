@@ -10,13 +10,30 @@ public enum VisualEffectsTier
     ReducedMotion
 }
 
-/// <summary>Sharp hardware studio palette in Electric Blue, Hot Pink, and Laser Yellow.</summary>
+public sealed record StudioFontProfile(string ProfileName, string UiFontFamily, string MonoFontFamily);
+
+/// <summary>Sharp hardware studio palette and typography configuration in Electric Blue, Hot Pink, and Laser Yellow.</summary>
 public sealed class ThemePaletteObject : DomainObject
 {
+    public static readonly StudioFontProfile[] BuiltInFontProfiles =
+    [
+        new("Adventor", "TeX Gyre Adventor", "IBM Plex Mono"),
+        new("Plex Mono", "IBM Plex Mono", "IBM Plex Mono"),
+        new("Plex Cond", "IBM Plex Sans Condensed", "IBM Plex Mono"),
+        new("Roboto Cond", "Roboto Condensed", "Ubuntu Sans Mono"),
+        new("Lato Pro", "Lato", "IBM Plex Mono")
+    ];
+
     public VisualEffectsTier EffectsTier { get; set; } = VisualEffectsTier.Ultra;
     public float BloomIntensity { get; set; } = 1.0f;
     public float GlassOpacity { get; set; } = 0.84f;
-    public float CornerRadius { get; set; } = 2.5f;
+    public float CornerRadius { get; set; } = 2.0f;
+
+    public string FontProfileName { get; private set; } = "Plex Cond";
+    public string UiFontFamily { get; private set; } = "IBM Plex Sans Condensed";
+    public string MonoFontFamily { get; private set; } = "IBM Plex Mono";
+    public SKTypeface UiTypeface { get; private set; } = SKTypeface.Default;
+    public SKTypeface MonoTypeface { get; private set; } = SKTypeface.Default;
 
     public SKColor BgDeep { get; set; } = SKColor.Parse("#050814");
     public SKColor BgMid { get; set; } = SKColor.Parse("#0A1124");
@@ -37,5 +54,28 @@ public sealed class ThemePaletteObject : DomainObject
     public SKColor GridMajor { get; set; } = new(56, 189, 248, 38);
     public SKColor GridMinor { get; set; } = new(148, 163, 184, 15);
 
-    public ThemePaletteObject() => Name = "Lumina Precision Blue-Pink-Yellow";
+    public ThemePaletteObject()
+    {
+        Name = "Lumina Precision Blue-Pink-Yellow";
+        SetFontProfile("Adventor");
+    }
+
+    public void SetFontProfile(string profileName)
+    {
+        var prof = BuiltInFontProfiles.FirstOrDefault(p => p.ProfileName.Equals(profileName, StringComparison.OrdinalIgnoreCase))
+                   ?? BuiltInFontProfiles[0];
+        FontProfileName = prof.ProfileName;
+        UiFontFamily = prof.UiFontFamily;
+        MonoFontFamily = prof.MonoFontFamily;
+        UiTypeface = SKTypeface.FromFamilyName(UiFontFamily) ?? SKTypeface.Default;
+        MonoTypeface = SKTypeface.FromFamilyName(MonoFontFamily) ?? UiTypeface;
+    }
+
+    public string CycleFontProfile()
+    {
+        int idx = Array.FindIndex(BuiltInFontProfiles, p => p.ProfileName == FontProfileName);
+        var next = BuiltInFontProfiles[(idx + 1) % BuiltInFontProfiles.Length];
+        SetFontProfile(next.ProfileName);
+        return next.ProfileName;
+    }
 }

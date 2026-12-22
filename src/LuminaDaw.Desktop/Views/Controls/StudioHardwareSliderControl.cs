@@ -92,13 +92,13 @@ public sealed class StudioHardwareSliderControl : GpuCanvasBase
         float w = bounds.Width;
 
         // Top parameter label & neon readout
-        using var lblFont = new SKFont(SKTypeface.Default, 9.5f);
+        using var lblFont = new SKFont(_theme.UiTypeface, 9.5f);
         using var lblPaint = new SKPaint { IsAntialias = true, Color = _theme.TextMuted };
         canvas.DrawText(Label.ToUpperInvariant(), 2, 10, lblFont, lblPaint);
 
         string valStr = ValueFormatter(_value);
-        using var valFont = new SKFont(SKTypeface.Default, 10f);
-        using var valPaint = new SKPaint { IsAntialias = true, Color = _theme.AccentYellow, TextSize = 10f };
+        using var valFont = new SKFont(_theme.MonoTypeface, 9.8f);
+        using var valPaint = new SKPaint { IsAntialias = true, Color = _theme.AccentYellow, TextSize = 9.8f, Typeface = _theme.MonoTypeface };
         float vw = valPaint.MeasureText(valStr);
         canvas.DrawText(valStr, w - vw - 2, 10, valFont, valPaint);
 

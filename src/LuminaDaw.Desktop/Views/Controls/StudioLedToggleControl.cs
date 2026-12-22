@@ -107,7 +107,7 @@ public sealed class StudioLedToggleControl : GpuCanvasBase
         }
 
         // Uppercase studio label
-        using var labelFont = new SKFont(SKTypeface.Default, 10f);
+        using var labelFont = new SKFont(_theme.UiTypeface, 10f);
         using var labelPaint = new SKPaint { IsAntialias = true, Color = _isChecked ? _theme.TextPrimary : _theme.TextMuted };
         canvas.DrawText(Label, 17, bounds.MidY + 3.5f, labelFont, labelPaint);
 
@@ -117,7 +117,7 @@ public sealed class StudioLedToggleControl : GpuCanvasBase
         canvas.DrawRoundRect(badgeRect, 1.5f, 1.5f, badgeBg);
         using var badgeRim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 0.8f, Color = _isChecked ? AccentColor : new SKColor(100, 116, 139, 70) };
         canvas.DrawRoundRect(badgeRect, 1.5f, 1.5f, badgeRim);
-        SkiaLightingHelper.DrawCenteredText(canvas, _isChecked ? "ON" : "OFF", badgeRect.MidX, badgeRect.MidY + 3.2f, 8.5f,
-            _isChecked ? AccentColor : _theme.TextMuted);
+        SkiaLightingHelper.DrawCenteredText(canvas, _isChecked ? "ON" : "OFF", badgeRect.MidX, badgeRect.MidY + 3.2f, 8.2f,
+            _isChecked ? AccentColor : _theme.TextMuted, _theme.MonoTypeface);
     }
 }

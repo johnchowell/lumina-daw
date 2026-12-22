@@ -124,8 +124,8 @@ public sealed class AnalyzerCanvas : GpuCanvasBase
 
         // Loudness & Phase Correlation Readouts (tight vertical rhythm)
         float rx = gonioRect.Right + 12f;
-        using var lblFont = new SKFont(SKTypeface.Default, 8.8f);
-        using var valFont = new SKFont(SKTypeface.Default, 12.5f);
+        using var lblFont = new SKFont(theme.UiTypeface, 8.8f);
+        using var valFont = new SKFont(theme.MonoTypeface, 12.2f);
         using var muted = new SKPaint { IsAntialias = true, Color = theme.TextMuted };
         using var valBlue = new SKPaint { IsAntialias = true, Color = theme.AccentBlue };
         using var valPink = new SKPaint { IsAntialias = true, Color = theme.AccentPink };

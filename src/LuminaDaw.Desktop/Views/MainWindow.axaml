@@ -57,6 +57,7 @@
             <Button x:Name="MonoBtn" Content="MONO" Classes="ghost-btn" Padding="6,0" />
             <Button x:Name="DimBtn" Content="DIM" Classes="ghost-btn" Padding="6,0" />
             <Button x:Name="RefBtn" Content="REF" Classes="ghost-btn" Padding="6,0" />
+            <Button x:Name="FontBtn" Content="FONT: PLEX" Classes="ghost-btn" Padding="6,0" />
             <Button x:Name="FxTierBtn" Content="FX: HI" Classes="ghost-btn" Padding="6,0" />
           </StackPanel>
         </Grid>
