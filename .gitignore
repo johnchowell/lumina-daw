@@ -11,4 +11,4 @@ TestResults/
 .siql.lock
 data/
 exports/
-screenshots/
+/screenshots/
