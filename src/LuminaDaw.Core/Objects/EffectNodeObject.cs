@@ -10,14 +10,18 @@ public enum EffectChannelMode
     SideOnly
 }
 
+public sealed record EffectParameterSpec(string Key, string DisplayName, double Min, double Max, double Default, string Unit = "");
+
 /// <summary>
 /// Abstract DSP processor implementing the Universal Plugin Wrapper:
-/// phase-aligned Dry/Wet, Delta/Null Solo, Loudness Auto-Gain, Oversampling, Mid/Side split, and A/B morphing.
-/// Subclasses override ProcessCore() only.
+/// phase-aligned Dry/Wet, Delta/Null Solo, Loudness Auto-Gain, Oversampling, Mid/Side split,
+/// non-destructive modulation offsets, typed parameter metadata, and A/B morphing.
 /// </summary>
 public abstract class EffectNodeObject : DomainObject
 {
     public abstract string Category { get; }
+    public virtual IReadOnlyList<EffectParameterSpec> ParameterSpecs => Array.Empty<EffectParameterSpec>();
+
     public bool IsBypassed { get; set; }
     public double DryWet { get; set; } = 1.0;
     public bool DeltaSolo { get; set; }
@@ -30,17 +34,37 @@ public abstract class EffectNodeObject : DomainObject
     public Dictionary<string, double> SlotA { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     public Dictionary<string, double> SlotB { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
+    private readonly Dictionary<string, double> _modOffsets = new(StringComparer.OrdinalIgnoreCase);
     private double[] _dryL = Array.Empty<double>();
     private double[] _dryR = Array.Empty<double>();
+    private double[] _upL = Array.Empty<double>();
+    private double[] _upR = Array.Empty<double>();
     private double _autoGainSmoothed = 1.0;
 
-    public double GetParam(string key, double fallback = 0.0) =>
+    /// <summary>Gets the effective modulated parameter value, clamped to its declared spec range without mutating base state.</summary>
+    public double GetParam(string key, double fallback = 0.0)
+    {
+        double val = Parameters.TryGetValue(key, out double v) ? v : fallback;
+        if (_modOffsets.TryGetValue(key, out double offset)) val += offset;
+        var spec = ParameterSpecs.FirstOrDefault(s => s.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+        return spec is not null ? Math.Clamp(val, spec.Min, spec.Max) : val;
+    }
+
+    public double GetBaseParam(string key, double fallback = 0.0) =>
         Parameters.TryGetValue(key, out double v) ? v : fallback;
 
     public void SetParam(string key, double value)
     {
-        Parameters[key] = value;
+        var spec = ParameterSpecs.FirstOrDefault(s => s.Key.Equals(key, StringComparison.OrdinalIgnoreCase));
+        Parameters[key] = spec is not null ? Math.Clamp(value, spec.Min, spec.Max) : value;
         Touch();
+    }
+
+    public void ClearModulationOffsets() => _modOffsets.Clear();
+
+    public void AddModulationOffset(string key, double delta)
+    {
+        _modOffsets[key] = _modOffsets.TryGetValue(key, out double existing) ? existing + delta : delta;
     }
 
     public void SaveSlot(bool slotA)
@@ -61,11 +85,12 @@ public abstract class EffectNodeObject : DomainObject
         }
     }
 
-    public virtual void ResetState() { }
+    public virtual void ResetState()
+    {
+        _modOffsets.Clear();
+        _autoGainSmoothed = 1.0;
+    }
 
-    /// <summary>
-    /// Universal wrapper pipeline executing channel routing, oversampling, auto-gain, dry/wet, and delta solo.
-    /// </summary>
     public void ProcessBlock(double[] left, double[] right, int frames, int sampleRate)
     {
         if (IsBypassed || frames <= 0) return;
@@ -168,13 +193,16 @@ public abstract class EffectNodeObject : DomainObject
     private void ProcessOversampled(double[] left, double[] right, int frames, int sampleRate, int factor)
     {
         int upFrames = frames * factor;
-        var upL = new double[upFrames];
-        var upR = new double[upFrames];
-        DspMathHelper.UpsampleLinear(left, upL, frames, factor);
-        DspMathHelper.UpsampleLinear(right, upR, frames, factor);
-        ProcessCore(upL, upR, upFrames, sampleRate * factor);
-        DspMathHelper.DownsampleBox(upL, left, frames, factor);
-        DspMathHelper.DownsampleBox(upR, right, frames, factor);
+        if (_upL.Length < upFrames)
+        {
+            _upL = new double[upFrames];
+            _upR = new double[upFrames];
+        }
+        DspMathHelper.UpsampleLinear(left, _upL, frames, factor);
+        DspMathHelper.UpsampleLinear(right, _upR, frames, factor);
+        ProcessCore(_upL, _upR, upFrames, sampleRate * factor);
+        DspMathHelper.DownsampleBox(_upL, left, frames, factor);
+        DspMathHelper.DownsampleBox(_upR, right, frames, factor);
     }
 
     protected abstract void ProcessCore(double[] left, double[] right, int frames, int sampleRate);

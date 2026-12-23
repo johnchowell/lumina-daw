@@ -61,6 +61,28 @@ public sealed class LayoutController : BaseController
         RaiseStateChanged();
     }
 
+    public void ToggleModuleVisibility(string moduleId)
+    {
+        var mod = GetModule(moduleId);
+        if (mod is null) return;
+        if (mod.Width > 0.01 && mod.Height > 0.01)
+        {
+            mod.Width = 0.0;
+            mod.Height = 0.0;
+        }
+        else
+        {
+            var def = LayoutStorageHelper.CreateBuiltInPresets()[0].Modules
+                .FirstOrDefault(m => m.ModuleId.Equals(moduleId, StringComparison.OrdinalIgnoreCase));
+            mod.X = def?.X ?? 0.05;
+            mod.Y = def?.Y ?? 0.05;
+            mod.Width = def?.Width ?? 0.22;
+            mod.Height = def?.Height ?? 0.55;
+            mod.ZIndex = ++_topZ;
+        }
+        RaiseStateChanged();
+    }
+
     public void BringToFront(string moduleId)
     {
         var mod = GetModule(moduleId);

@@ -129,19 +129,20 @@ public static class SkiaLightingHelper
         canvas.DrawLine(a, b, core);
     }
 
-    /// <summary>Draws a sharp recessed studio LED peak meter with Electric Blue -> Hot Pink -> Laser Yellow gradient.</summary>
-    public static void DrawLedMeter(SKCanvas canvas, SKRect rect, float level01, float rms01, bool enableBloom)
+    /// <summary>Draws a sharp recessed studio LED peak meter scaled in calibrated dBFS (-60 to 0 dB).</summary>
+    public static void DrawLedMeter(SKCanvas canvas, SKRect rect, float levelLinear, float rmsLinear, bool enableBloom)
     {
         using var well = new SKPaint { Color = new SKColor(4, 7, 15, 240), IsAntialias = true };
         canvas.DrawRoundRect(rect, 1.5f, 1.5f, well);
 
-        float clamped = Math.Clamp(level01, 0f, 1f);
+        // Calibrated dBFS mapping (-60 dB -> 0.0, 0 dB -> 1.0)
+        float db = levelLinear <= 1e-6f ? -60f : 20f * MathF.Log10(levelLinear);
+        float clamped = Math.Clamp((db + 60f) / 60f, 0f, 1f);
         float fillH = rect.Height * clamped;
         if (fillH > 1f)
         {
             var litRect = new SKRect(rect.Left + 1, rect.Bottom - fillH, rect.Right - 1, rect.Bottom - 1);
-            // Single-hue blue tonal gradient for signal level; hot pink strictly for peak clip zone
-            SKColor topCol = clamped > 0.88f ? SKColor.Parse("#FF2E97") : SKColor.Parse("#38BDF8");
+            SKColor topCol = db >= -1.0f ? SKColor.Parse("#FF2E97") : db >= -6.0f ? SKColor.Parse("#FFD60A") : SKColor.Parse("#38BDF8");
             using var shader = SKShader.CreateLinearGradient(
                 new SKPoint(rect.Left, rect.Bottom),
                 new SKPoint(rect.Left, rect.Top),
@@ -154,8 +155,8 @@ public static class SkiaLightingHelper
                 using var bloom = new SKPaint
                 {
                     Shader = shader,
-                    Color = SKColors.White.WithAlpha(120),
-                    MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 4.5f)
+                    Color = SKColors.White.WithAlpha(110),
+                    MaskFilter = SKMaskFilter.CreateBlur(SKBlurStyle.Normal, 3.5f)
                 };
                 canvas.DrawRect(litRect, bloom);
             }
@@ -281,6 +282,22 @@ public static class SkiaLightingHelper
             if (i < text.Length - 1) w += tracking;
         }
         return w;
+    }
+
+    public static string TruncateWithEllipsis(string text, float maxWidth, float size, SKTypeface? typeface = null, float tracking = 0.45f)
+    {
+        if (string.IsNullOrEmpty(text) || maxWidth <= 12f) return text;
+        var tf = typeface ?? SKTypeface.Default;
+        using var paint = new SKPaint { IsAntialias = true, TextSize = size, Typeface = tf };
+        if (MeasureTrackedWidth(paint, text, tracking) <= maxWidth) return text;
+
+        const string ell = "…";
+        for (int len = text.Length - 1; len > 1; len--)
+        {
+            string candidate = text[..len].TrimEnd() + ell;
+            if (MeasureTrackedWidth(paint, candidate, tracking) <= maxWidth) return candidate;
+        }
+        return text[..1] + ell;
     }
 
     public static SKColor ParseHex(string hex, SKColor fallback) =>

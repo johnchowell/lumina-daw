@@ -66,14 +66,34 @@ public sealed class ProjectController : BaseController
         RaiseStateChanged();
     }
 
+    public void RemoveEffectFromSelectedTrack(EffectNodeObject fx)
+    {
+        var target = SelectedTrack ?? Project.MasterBus;
+        if (!target.Effects.Remove(fx)) return;
+        if (SelectedEffect?.Id == fx.Id) SelectedEffect = target.Effects.FirstOrDefault();
+        RecordUndo($"Removed {fx.Name} from {target.Name}", target.Id);
+        RaiseStateChanged();
+    }
+
     public void AddModulatorToSelectedEffect(string kind)
     {
-        if (SelectedTrack is null || SelectedEffect is null) return;
+        var target = SelectedTrack ?? Project.MasterBus;
+        if (SelectedEffect is null) return;
         var mod = EffectFactory.CreateModulator(kind);
         mod.TargetEffectId = SelectedEffect.Id;
-        mod.TargetParameter = SelectedEffect.Parameters.Keys.FirstOrDefault() ?? "GainDb";
-        SelectedTrack.Modulators.Add(mod);
-        RecordUndo($"Attached {mod.Name} to {SelectedEffect.Name}", SelectedTrack.Id);
+        mod.TargetParameter = SelectedEffect.ParameterSpecs.FirstOrDefault()?.Key
+                              ?? SelectedEffect.Parameters.Keys.FirstOrDefault()
+                              ?? "GainDb";
+        target.Modulators.Add(mod);
+        RecordUndo($"Attached {mod.Name} to {SelectedEffect.Name}", target.Id);
+        RaiseStateChanged();
+    }
+
+    public void RemoveModulatorFromSelectedTrack(ModulatorObject mod)
+    {
+        var target = SelectedTrack ?? Project.MasterBus;
+        if (!target.Modulators.Remove(mod)) return;
+        RecordUndo($"Removed {mod.Name} from {target.Name}", target.Id);
         RaiseStateChanged();
     }
 
@@ -180,6 +200,17 @@ public sealed class ProjectController : BaseController
             UndoTreeHelper.RollbackSingleTrack(Project, parent.SnapshotJson, t.Id);
 
         Project.ActiveUndoNodeId = parent.Id;
+        RaiseStateChanged();
+        return true;
+    }
+
+    public bool Redo()
+    {
+        var child = Project.UndoTree.LastOrDefault(n => n.ParentNodeId == Project.ActiveUndoNodeId);
+        if (child is null) return false;
+        foreach (var t in Project.Tracks)
+            UndoTreeHelper.RollbackSingleTrack(Project, child.SnapshotJson, t.Id);
+        Project.ActiveUndoNodeId = child.Id;
         RaiseStateChanged();
         return true;
     }

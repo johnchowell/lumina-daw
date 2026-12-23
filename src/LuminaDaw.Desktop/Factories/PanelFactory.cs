@@ -70,10 +70,13 @@ public static class PanelFactory
                         }
                     }
                 };
-                btn.Click += (_, _) =>
+                btn.Click += async (_, _) =>
                 {
-                    ui.MidiCtrl.TriggerPreviewNote(entry.Category == "Drums" ? 36 : 60, true, 110);
+                    int pitch = entry.Category == "Drums" ? 36 : entry.Category == "Bass" ? 45 : 60;
+                    ui.MidiCtrl.TriggerPreviewNote(pitch, true, 108);
                     ui.SetStatus($"Auditioning SiQL asset: {entry.Name} ({entry.Bpm:F0} BPM)");
+                    await Task.Delay(260);
+                    ui.MidiCtrl.TriggerPreviewNote(pitch, false);
                 };
                 listPanel.Children.Add(btn);
             }
@@ -128,8 +131,8 @@ public static class PanelFactory
                 {
                     Content = node.IsBypassed ? $"{node.Name} [BYP]" : node.Name.ToUpperInvariant(),
                     Classes = { active ? "yellow-btn" : "ghost-btn" },
-                    Margin = new Thickness(0, 0, 5, 5),
-                    Padding = new Thickness(8, 4),
+                    Margin = new Thickness(0, 0, 4, 4),
+                    Padding = new Thickness(7, 0),
                     FontSize = 10
                 };
                 chip.Click += (_, _) => ui.ProjectCtrl.SelectEffect(node);
@@ -141,16 +144,59 @@ public static class PanelFactory
                 ui.Theme,
                 EffectFactory.AvailableEffects,
                 initialIndex: -1,
-                placeholder: "+ INSERT BUILT-IN DSP");
+                placeholder: "+ INSERT DSP",
+                showStepButtons: false);
             insertSelector.SelectionChanged += (fxName, _) =>
             {
                 ui.ProjectCtrl.AddEffectToSelectedTrack(fxName);
                 ui.SetStatus($"Inserted {fxName} on {track.Name}");
             };
-            body.Children.Add(insertSelector);
 
             if (fx is not null)
             {
+                var fxActionRow = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+                Grid.SetColumn(insertSelector, 0);
+                var removeFxBtn = new Button
+                {
+                    Content = "REMOVE",
+                    Classes = { "pink-btn" },
+                    Margin = new Thickness(4, 0, 0, 0),
+                    Padding = new Thickness(7, 0),
+                    FontSize = 9.5
+                };
+                removeFxBtn.Click += (_, _) => ui.ProjectCtrl.RemoveEffectFromSelectedTrack(fx);
+                Grid.SetColumn(removeFxBtn, 1);
+                fxActionRow.Children.Add(insertSelector);
+                fxActionRow.Children.Add(removeFxBtn);
+                body.Children.Add(fxActionRow);
+            }
+            else
+            {
+                body.Children.Add(insertSelector);
+            }
+
+            if (fx is not null)
+            {
+                // Real live DSP Parameters for the selected effect!
+                if (fx.ParameterSpecs.Count > 0)
+                {
+                    body.Children.Add(new Border { Height = 1, Background = Brush.Parse("#2264748B"), Margin = new Thickness(0, 3) });
+                    body.Children.Add(CreateSectionHeader($"{fx.Name} Parameters", "#00B4FF"));
+                    foreach (var spec in fx.ParameterSpecs)
+                    {
+                        string unit = string.IsNullOrEmpty(spec.Unit) ? "" : " " + spec.Unit;
+                        var paramSlider = new StudioHardwareSliderControl(
+                            ui.Theme,
+                            spec.DisplayName,
+                            spec.Min,
+                            spec.Max,
+                            fx.GetBaseParam(spec.Key, spec.Default),
+                            v => $"{v:F1}{unit}");
+                        paramSlider.ValueChanged += v => fx.SetParam(spec.Key, v);
+                        body.Children.Add(paramSlider);
+                    }
+                }
+
                 body.Children.Add(new Border { Height = 1, Background = Brush.Parse("#2264748B"), Margin = new Thickness(0, 3) });
                 body.Children.Add(CreateSectionHeader($"Wrapper: {fx.Name}", "#FFD60A"));
 
@@ -214,24 +260,37 @@ public static class PanelFactory
                 body.Children.Add(CreateSectionHeader($"Modulators ({track.Modulators.Count})", "#00B4FF"));
                 foreach (var mod in track.Modulators)
                 {
+                    var modGrid = new Grid { ColumnDefinitions = new ColumnDefinitions("*,Auto") };
+                    var modTxt = new TextBlock
+                    {
+                        Text = $"{mod.Name.ToUpperInvariant()} -> {mod.TargetParameter} ({mod.RateHz:F1} Hz)",
+                        FontSize = 10,
+                        Foreground = Brush.Parse("#FFD60A"),
+                        VerticalAlignment = VerticalAlignment.Center
+                    };
+                    var delMod = new Button { Content = "X", Classes = { "ghost-btn" }, Height = 20, Padding = new Thickness(5, 0), FontSize = 9 };
+                    delMod.Click += (_, _) => ui.ProjectCtrl.RemoveModulatorFromSelectedTrack(mod);
+                    Grid.SetColumn(modTxt, 0); Grid.SetColumn(delMod, 1);
+                    modGrid.Children.Add(modTxt); modGrid.Children.Add(delMod);
+
                     body.Children.Add(new Border
                     {
                         Background = Brush.Parse("#AA080E20"),
                         BorderBrush = Brush.Parse("#4400B4FF"),
                         BorderThickness = new Thickness(1),
                         CornerRadius = new CornerRadius(2),
-                        Padding = new Thickness(7, 4),
-                        Child = new TextBlock
-                        {
-                            Text = $"{mod.Name.ToUpperInvariant()} -> {mod.TargetParameter} ({mod.RateHz:F1} Hz)",
-                            FontSize = 10,
-                            Foreground = Brush.Parse("#FFD60A")
-                        }
+                        Padding = new Thickness(7, 2),
+                        Child = modGrid
                     });
                 }
-                var addLfo = new Button { Content = "+ ATTACH LFO MODULATOR", Classes = { "ghost-btn" }, HorizontalAlignment = HorizontalAlignment.Stretch, HorizontalContentAlignment = HorizontalAlignment.Center };
-                addLfo.Click += (_, _) => ui.ProjectCtrl.AddModulatorToSelectedEffect("LFO");
-                body.Children.Add(addLfo);
+                var modSelector = new StudioSelectorControl(
+                    ui.Theme,
+                    ["LFO", "Env Follower", "Step Mod"],
+                    initialIndex: -1,
+                    placeholder: "+ ATTACH MODULATOR",
+                    showStepButtons: false);
+                modSelector.SelectionChanged += (kind, _) => ui.ProjectCtrl.AddModulatorToSelectedEffect(kind);
+                body.Children.Add(modSelector);
             }
         }
 
@@ -245,13 +304,16 @@ public static class PanelFactory
     public static Control CreateMasteringExportPanel(StudioUiController ui)
     {
         int[] rates = [44100, 48000, 88200, 96000, 192000];
-        var srSelector = new StudioSelectorControl(ui.Theme, rates.Select(r => $"{r} Hz"), 1, "Sample Rate");
+        var srSelector = new StudioSelectorControl(ui.Theme, rates.Select(r => $"{r / 1000.0:0.#} kHz"), 1, "Sample Rate");
         var bitValues = Enum.GetValues<ExportBitDepth>();
-        var bitSelector = new StudioSelectorControl(ui.Theme, bitValues.Select(b => b.ToString()), 1, "Bit Depth");
+        string[] bitLabels = ["16-bit PCM", "24-bit PCM", "32-bit Float", "64-bit Float"];
+        var bitSelector = new StudioSelectorControl(ui.Theme, bitLabels, 1, "Bit Depth");
         var ditherValues = Enum.GetValues<DitherMode>();
-        var ditherSelector = new StudioSelectorControl(ui.Theme, ditherValues.Select(d => d.ToString()), 3, "Dither");
+        string[] ditherLabels = ["None", "TPDF Dither", "POW-r Shaped", "Shibata Shaped"];
+        var ditherSelector = new StudioSelectorControl(ui.Theme, ditherLabels, 3, "Dither");
         var srcValues = Enum.GetValues<ResampleQuality>();
-        var srcSelector = new StudioSelectorControl(ui.Theme, srcValues.Select(s => s.ToString()), 2, "Sinc SRC");
+        string[] srcLabels = ["Fast Linear", "Sinc Medium", "Sinc Ultra"];
+        var srcSelector = new StudioSelectorControl(ui.Theme, srcLabels, 2, "Sinc SRC");
 
         var lufsSlider = new StudioHardwareSliderControl(ui.Theme, "Target Integrated Loudness", -24.0, -6.0, -14.0, v => $"{v:F1} LUFS");
         var ceilSlider = new StudioHardwareSliderControl(ui.Theme, "True Peak Limiter Ceiling", -6.0, -0.1, -1.0, v => $"{v:F2} dBTP");
@@ -290,8 +352,11 @@ public static class PanelFactory
         };
 
         var bounceBtn = new Button { Content = "RENDER MASTER MIX (MULTI-FORMAT)", Classes = { "accent-btn" } };
+        var stemBtn = new Button { Content = "EXPORT MASTER-BUS STEMS", Classes = { "ghost-btn" } };
+
         bounceBtn.Click += async (_, _) =>
         {
+            bounceBtn.IsEnabled = stemBtn.IsEnabled = false;
             outputLog.Text = "Rendering 64-bit DSP master with BS.1770-4 loudness & Sinc SRC...";
             var opts = BuildOptions();
             string outDir = Path.Combine(Environment.CurrentDirectory, "exports");
@@ -304,17 +369,23 @@ public static class PanelFactory
                 ui.SetStatus($"Master export complete ({rep.OutputFiles.Count} files)");
             }
             catch (Exception ex) { outputLog.Text = $"Export error: {ex.Message}"; }
+            finally { bounceBtn.IsEnabled = stemBtn.IsEnabled = true; }
         };
 
-        var stemBtn = new Button { Content = "EXPORT MASTER-BUS STEMS", Classes = { "ghost-btn" } };
         stemBtn.Click += async (_, _) =>
         {
+            bounceBtn.IsEnabled = stemBtn.IsEnabled = false;
             outputLog.Text = "Rendering isolated track stems through Master Bus...";
             var opts = BuildOptions();
             string outDir = Path.Combine(Environment.CurrentDirectory, "exports", $"Stems_{DateTime.Now:HHmmss}");
-            var files = await Task.Run(() => ui.ExportCtrl.ExportStems(outDir, opts, ui.Project.LoopStartBeat, ui.Project.LoopEndBeat));
-            outputLog.Text = $"Exported {files.Count} stems to {outDir}";
-            ui.SetStatus($"Exported {files.Count} stems");
+            try
+            {
+                var files = await Task.Run(() => ui.ExportCtrl.ExportStems(outDir, opts, ui.Project.LoopStartBeat, ui.Project.LoopEndBeat));
+                outputLog.Text = $"Exported {files.Count} stems to {outDir}";
+                ui.SetStatus($"Exported {files.Count} stems");
+            }
+            catch (Exception ex) { outputLog.Text = $"Stem export error: {ex.Message}"; }
+            finally { bounceBtn.IsEnabled = stemBtn.IsEnabled = true; }
         };
 
         var dawProjBtn = new Button { Content = "EXPORT .DAWPROJECT", Classes = { "ghost-btn" } };
@@ -343,7 +414,7 @@ public static class PanelFactory
         actions.Children.Add(stemBtn);
         actions.Children.Add(dawProjBtn);
 
-        var stack = new StackPanel { Spacing = 5, Width = 720, HorizontalAlignment = HorizontalAlignment.Left };
+        var stack = new StackPanel { Spacing = 5, MaxWidth = 820, HorizontalAlignment = HorizontalAlignment.Stretch };
         stack.Children.Add(CreateSectionHeader("Audiophile Mastering & Multi-Format Export Suite", "#FFD60A"));
         stack.Children.Add(grid);
         stack.Children.Add(normToggle);

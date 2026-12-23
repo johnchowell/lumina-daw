@@ -167,7 +167,7 @@ public static class AudioFileHelper
         string tempWav = Path.Combine(Path.GetTempPath(), $"lumina_dec_{Guid.NewGuid():N}.wav");
         try
         {
-            RunFfmpeg($"-y -i \"{filePath}\" -vn -ar {targetSampleRate} -ac 2 -c:a pcm_f32le \"{tempWav}\"");
+            RunFfmpeg(["-y", "-i", filePath, "-vn", "-ar", targetSampleRate.ToString(), "-ac", "2", "-c:a", "pcm_f32le", tempWav]);
             var buf = ReadWav(tempWav);
             buf.Name = Path.GetFileNameWithoutExtension(filePath);
             return buf;
@@ -184,38 +184,53 @@ public static class AudioFileHelper
         string tempWav = Path.Combine(Path.GetTempPath(), $"lumina_enc_{Guid.NewGuid():N}.wav");
         try
         {
-            var floatOpts = new ExportOptionsObject
+            var tempOpts = new ExportOptionsObject
             {
                 TargetSampleRate = options.TargetSampleRate,
-                BitDepth = ExportBitDepth.Float32,
-                Dither = DitherMode.None,
+                BitDepth = options.BitDepth,
+                Dither = options.Dither,
                 ResampleMode = options.ResampleMode,
                 Artist = options.Artist,
                 Album = options.Album,
                 Title = options.Title,
                 IsrcCode = options.IsrcCode
             };
-            WriteWav(buffer, tempWav, floatOpts);
+            WriteWav(buffer, tempWav, tempOpts);
 
             string ext = Path.GetExtension(filePath).ToLowerInvariant();
-            string codecArgs = ext switch
+            var args = new List<string> { "-y", "-i", tempWav };
+            switch (ext)
             {
-                ".flac" => "-c:a flac -compression_level 8 -sample_fmt s32",
-                ".mp3" => "-c:a libmp3lame -b:a 320k",
-                ".aac" or ".m4a" => "-c:a aac -b:a 256k",
-                ".ogg" => "-c:a libvorbis -q:a 8",
-                ".opus" => "-c:a libopus -b:a 192k",
-                ".aif" or ".aiff" => "-c:a pcm_s24be",
-                ".wv" => "-c:a wavpack",
-                _ => "-c:a pcm_s24le"
-            };
+                case ".flac":
+                    args.AddRange(["-c:a", "flac", "-compression_level", "8"]);
+                    break;
+                case ".mp3":
+                    args.AddRange(["-c:a", "libmp3lame", "-b:a", "320k"]);
+                    break;
+                case ".aac":
+                case ".m4a":
+                    args.AddRange(["-c:a", "aac", "-b:a", "256k"]);
+                    break;
+                case ".ogg":
+                    args.AddRange(["-c:a", "libvorbis", "-q:a", "8"]);
+                    break;
+                case ".opus":
+                    args.AddRange(["-c:a", "libopus", "-b:a", "192k"]);
+                    break;
+                case ".aif":
+                case ".aiff":
+                    args.AddRange(["-c:a", options.BitDepth == ExportBitDepth.Int16 ? "pcm_s16be" : "pcm_s24be"]);
+                    break;
+                case ".wv":
+                    args.AddRange(["-c:a", "wavpack"]);
+                    break;
+                default:
+                    args.AddRange(["-c:a", "pcm_s24le"]);
+                    break;
+            }
 
-            string metaArgs = $"-metadata title=\"{EscapeMeta(options.Title)}\" " +
-                              $"-metadata artist=\"{EscapeMeta(options.Artist)}\" " +
-                              $"-metadata album=\"{EscapeMeta(options.Album)}\" " +
-                              $"-metadata ISRC=\"{EscapeMeta(options.IsrcCode)}\"";
-
-            RunFfmpeg($"-y -i \"{tempWav}\" {codecArgs} {metaArgs} \"{filePath}\"");
+            args.AddRange(["-metadata", $"title={options.Title}", "-metadata", $"artist={options.Artist}", "-metadata", $"album={options.Album}", "-metadata", $"ISRC={options.IsrcCode}", filePath]);
+            RunFfmpeg(args);
         }
         finally
         {
@@ -300,18 +315,18 @@ public static class AudioFileHelper
         Array.Copy(src, 0, dst, offset, Math.Min(src.Length, maxLen));
     }
 
-    private static string EscapeMeta(string s) => s.Replace("\"", "'");
-
-    private static void RunFfmpeg(string args)
+    private static void RunFfmpeg(IEnumerable<string> argList)
     {
-        using var proc = Process.Start(new ProcessStartInfo("ffmpeg", args)
+        var psi = new ProcessStartInfo("ffmpeg")
         {
             RedirectStandardError = true,
-            RedirectStandardOutput = true,
+            RedirectStandardOutput = false,
             UseShellExecute = false,
             CreateNoWindow = true
-        }) ?? throw new InvalidOperationException("Failed to launch ffmpeg.");
+        };
+        foreach (string a in argList) psi.ArgumentList.Add(a);
 
+        using var proc = Process.Start(psi) ?? throw new InvalidOperationException("Failed to launch ffmpeg.");
         string stderr = proc.StandardError.ReadToEnd();
         proc.WaitForExit(30_000);
         if (proc.ExitCode != 0)

@@ -5,20 +5,21 @@ namespace LuminaDaw.Core.Helpers;
 /// </summary>
 public static class FftHelper
 {
-    public static void ComputeLogBands(double[] monoSamples, float[] outBandsDb, int fftSize = 1024)
+    public static void ComputeLogBands(double[] circularRing, int writeOffset, float[] outBandsDb, double[] scratchRe, double[] scratchIm)
     {
-        if (outBandsDb.Length == 0) return;
-        var re = new double[fftSize];
-        var im = new double[fftSize];
-        int copyLen = Math.Min(monoSamples.Length, fftSize);
+        int fftSize = Math.Min(circularRing.Length, Math.Min(scratchRe.Length, scratchIm.Length));
+        if (outBandsDb.Length == 0 || fftSize < 64) return;
 
-        for (int i = 0; i < copyLen; i++)
+        // Unwrap circular ring buffer chronologically so Hann window has zero seam discontinuity
+        for (int i = 0; i < fftSize; i++)
         {
+            int srcIdx = (writeOffset + i) % fftSize;
             double hann = 0.5 * (1.0 - Math.Cos(2.0 * Math.PI * i / (fftSize - 1)));
-            re[i] = monoSamples[i] * hann;
+            scratchRe[i] = circularRing[srcIdx] * hann;
+            scratchIm[i] = 0.0;
         }
 
-        Radix2Fft(re, im);
+        Radix2Fft(scratchRe, scratchIm, fftSize);
 
         int half = fftSize / 2;
         int bands = outBandsDb.Length;
@@ -32,7 +33,7 @@ public static class FftHelper
             double maxMag = 0.0;
             for (int k = i0; k < i1; k++)
             {
-                double mag = Math.Sqrt(re[k] * re[k] + im[k] * im[k]) / (fftSize * 0.25);
+                double mag = Math.Sqrt(scratchRe[k] * scratchRe[k] + scratchIm[k] * scratchIm[k]) / (fftSize * 0.25);
                 if (mag > maxMag) maxMag = mag;
             }
             float db = (float)Math.Clamp(DspMathHelper.LinearToDb(maxMag), -78.0, 0.0);
@@ -53,9 +54,8 @@ public static class FftHelper
         return denom > 1e-12 ? Math.Clamp(dot / denom, -1.0, 1.0) : 1.0;
     }
 
-    private static void Radix2Fft(double[] re, double[] im)
+    private static void Radix2Fft(double[] re, double[] im, int n)
     {
-        int n = re.Length;
         int j = 0;
         for (int i = 1; i < n; i++)
         {

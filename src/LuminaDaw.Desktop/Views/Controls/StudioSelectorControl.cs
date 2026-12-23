@@ -35,9 +35,9 @@ public sealed class StudioSelectorControl : UserControl
         {
             base.OnPointerPressed(e);
             var pt = e.GetPosition(this);
-            if (pt.X <= 24)
+            if (_owner._showStepButtons && pt.X <= 24)
                 _owner.StepSelection(-1);
-            else if (pt.X >= Bounds.Width - 24)
+            else if (_owner._showStepButtons && pt.X >= Bounds.Width - 24)
                 _owner.StepSelection(+1);
             else
                 _owner.TogglePopup();
@@ -61,20 +61,34 @@ public sealed class StudioSelectorControl : UserControl
             using var rim = new SKPaint { Style = SKPaintStyle.Stroke, StrokeWidth = 1f, Color = rimCol };
             canvas.DrawRoundRect(rect, 2f, 2f, rim);
 
-            // Left / Right step arrow bays
-            var leftBay = new SKRect(1, 1, 24, bounds.Height - 1);
-            var rightBay = new SKRect(bounds.Width - 24, 1, bounds.Width - 1, bounds.Height - 1);
-            using var bayBg = new SKPaint { Color = new SKColor(18, 28, 54, 210) };
-            canvas.DrawRect(leftBay, bayBg);
-            canvas.DrawRect(rightBay, bayBg);
+            if (_owner._showStepButtons)
+            {
+                // Left / Right step arrow bays
+                var leftBay = new SKRect(1, 1, 24, bounds.Height - 1);
+                var rightBay = new SKRect(bounds.Width - 24, 1, bounds.Width - 1, bounds.Height - 1);
+                using var bayBg = new SKPaint { Color = new SKColor(18, 28, 54, 210) };
+                canvas.DrawRect(leftBay, bayBg);
+                canvas.DrawRect(rightBay, bayBg);
 
-            using var div = new SKPaint { Color = new SKColor(56, 189, 248, 55), StrokeWidth = 1f };
-            canvas.DrawLine(24, 2, 24, bounds.Height - 2, div);
-            canvas.DrawLine(bounds.Width - 24, 2, bounds.Width - 24, bounds.Height - 2, div);
+                using var div = new SKPaint { Color = new SKColor(56, 189, 248, 55), StrokeWidth = 1f };
+                canvas.DrawLine(24, 2, 24, bounds.Height - 2, div);
+                canvas.DrawLine(bounds.Width - 24, 2, bounds.Width - 24, bounds.Height - 2, div);
 
-            // Crisp vector chevrons (< and >)
-            DrawChevron(canvas, leftBay.MidX, leftBay.MidY, -1, theme.AccentBlue);
-            DrawChevron(canvas, rightBay.MidX, rightBay.MidY, +1, theme.AccentBlue);
+                DrawChevron(canvas, leftBay.MidX, leftBay.MidY, -1, theme.AccentBlue);
+                DrawChevron(canvas, rightBay.MidX, rightBay.MidY, +1, theme.AccentBlue);
+            }
+            else
+            {
+                // Popup-only down chevron on right edge
+                float cx = bounds.Width - 12f;
+                float cy = bounds.MidY;
+                using var downPath = new SKPath();
+                downPath.MoveTo(cx - 3.5f, cy - 2f);
+                downPath.LineTo(cx, cy + 2f);
+                downPath.LineTo(cx + 3.5f, cy - 2f);
+                using var pen = new SKPaint { IsAntialias = true, Style = SKPaintStyle.Stroke, StrokeWidth = 1.4f, Color = theme.AccentBlue };
+                canvas.DrawPath(downPath, pen);
+            }
 
             // Center label + tracked slim value
             string display = _owner.DisplayText;
@@ -107,6 +121,7 @@ public sealed class StudioSelectorControl : UserControl
     private readonly StackPanel _menuStack;
     private int _selectedIndex;
     private readonly string? _placeholder;
+    private readonly bool _showStepButtons;
 
     public string PrefixLabel { get; set; }
     public event Action<string, int>? SelectionChanged;
@@ -140,12 +155,14 @@ public sealed class StudioSelectorControl : UserControl
         IEnumerable<string> items,
         int initialIndex = 0,
         string prefixLabel = "",
-        string? placeholder = null)
+        string? placeholder = null,
+        bool showStepButtons = true)
     {
         _theme = theme;
         _items = items.ToList();
         PrefixLabel = prefixLabel;
         _placeholder = placeholder;
+        _showStepButtons = showStepButtons;
         _selectedIndex = _items.Count == 0 ? -1 : Math.Clamp(initialIndex, -1, _items.Count - 1);
 
         _surface = new SelectorGpuSurface(this);

@@ -61,22 +61,30 @@ public abstract class TrackObject : DomainObject
             }
         }
 
-        // Apply active modulators to targeted effect parameters
+        // Apply active modulators non-destructively (zero runaway parameter drift!)
         double inLevel = 0.0;
         for (int i = 0; i < frames; i++)
             inLevel = Math.Max(inLevel, Math.Max(Math.Abs(outLeft[i]), Math.Abs(outRight[i])));
 
-        foreach (var mod in Modulators)
+        for (int e = 0; e < Effects.Count; e++) Effects[e].ClearModulationOffsets();
+
+        for (int m = 0; m < Modulators.Count; m++)
         {
+            var mod = Modulators[m];
             if (!mod.IsEnabled) continue;
             double delta = mod.Evaluate(timeSeconds, inLevel);
-            var targetFx = Effects.FirstOrDefault(e => e.Id == mod.TargetEffectId);
-            if (targetFx is not null && targetFx.Parameters.TryGetValue(mod.TargetParameter, out double baseVal))
-                targetFx.Parameters[mod.TargetParameter] = baseVal + delta * 0.01;
+            for (int e = 0; e < Effects.Count; e++)
+            {
+                if (Effects[e].Id == mod.TargetEffectId)
+                {
+                    Effects[e].AddModulationOffset(mod.TargetParameter, delta);
+                    break;
+                }
+            }
         }
 
-        foreach (var fx in Effects)
-            fx.ProcessBlock(outLeft, outRight, frames, sampleRate);
+        for (int e = 0; e < Effects.Count; e++)
+            Effects[e].ProcessBlock(outLeft, outRight, frames, sampleRate);
 
         double volDb = VolumeDb;
         double panVal = Pan;
@@ -186,12 +194,12 @@ public sealed class MidiTrackObject : TrackObject
     [JsonIgnore]
     public SynthEngineObject Instrument { get; set; } = new PolySynthObject();
 
-    private readonly HashSet<string> _activeNoteKeys = new();
+    private readonly Dictionary<long, int> _activeNotePitch = new();
     private readonly Random _chanceRng = new(1337);
 
     public void ResetPlaybackState()
     {
-        _activeNoteKeys.Clear();
+        _activeNotePitch.Clear();
         Instrument.AllNotesOff();
     }
 
@@ -200,31 +208,32 @@ public sealed class MidiTrackObject : TrackObject
         double blockBeats = frames * beatsPerSample;
         double endBeat = startBeat + blockBeats;
 
-        foreach (var clip in Clips)
+        for (int cIdx = 0; cIdx < Clips.Count; cIdx++)
         {
+            var clip = Clips[cIdx];
             if (clip.IsMuted || clip.EndBeat <= startBeat || clip.StartBeat >= endBeat) continue;
             double loopLen = clip.IsLoopEnabled && clip.LoopLengthBeats > 0.25 ? clip.LoopLengthBeats : clip.LengthBeats;
 
-            foreach (var note in clip.Notes)
+            for (int nIdx = 0; nIdx < clip.Notes.Count; nIdx++)
             {
+                var note = clip.Notes[nIdx];
                 if (note.IsMuted) continue;
                 int loopIndex = (int)Math.Floor(Math.Max(0, startBeat - clip.StartBeat) / loopLen);
                 double noteAbsStart = clip.StartBeat + loopIndex * loopLen + (note.StartBeat % loopLen);
-                double noteAbsEnd = noteAbsStart + note.LengthBeats;
-                string key = $"{clip.Id}:{note.Id}:{loopIndex}";
+                double noteAbsEnd = Math.Min(clip.StartBeat + (loopIndex + 1) * loopLen - 1e-4, noteAbsStart + note.LengthBeats);
+                long key = ((long)cIdx << 32) | ((long)nIdx << 12) | (uint)(loopIndex & 0xFFF);
 
-                if (noteAbsStart >= startBeat && noteAbsStart < endBeat && !_activeNoteKeys.Contains(key))
+                if (noteAbsStart >= startBeat && noteAbsStart < endBeat && !_activeNotePitch.ContainsKey(key))
                 {
                     if (note.Chance >= 0.999 || _chanceRng.NextDouble() <= note.Chance)
                     {
                         Instrument.NoteOn(note.Pitch, note.Velocity, note.EvaluateMpePitch(0.0));
-                        _activeNoteKeys.Add(key);
+                        _activeNotePitch[key] = note.Pitch;
                     }
                 }
-                if (noteAbsEnd >= startBeat && noteAbsEnd < endBeat && _activeNoteKeys.Contains(key))
+                if (noteAbsEnd >= startBeat && noteAbsEnd < endBeat && _activeNotePitch.Remove(key, out int playingPitch))
                 {
-                    Instrument.NoteOff(note.Pitch);
-                    _activeNoteKeys.Remove(key);
+                    Instrument.NoteOff(playingPitch);
                 }
             }
         }

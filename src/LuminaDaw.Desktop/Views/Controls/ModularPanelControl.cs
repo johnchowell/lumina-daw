@@ -91,6 +91,8 @@ public sealed class ModularPanelControl : UserControl
     private Rect _startBounds;
 
     public string ModuleId { get; }
+    /// <summary>Stores un-gapped logical canvas bounds so dragging/resizing never shrinks the module by the gutter size.</summary>
+    public Rect LogicalBounds { get; set; }
     public event Action<string>? Activated;
     public event Action<string, Rect>? BoundsDragged;
 
@@ -224,7 +226,9 @@ public sealed class ModularPanelControl : UserControl
 
             _mode = mode;
             _startPointerParent = e.GetPosition(parentVisual);
-            _startBounds = new Rect(Canvas.GetLeft(this), Canvas.GetTop(this), Width, Height);
+            _startBounds = LogicalBounds.Width > 1 && LogicalBounds.Height > 1
+                ? LogicalBounds
+                : new Rect(Canvas.GetLeft(this), Canvas.GetTop(this), Width, Height);
             _dragIcon.IsDragging = mode == DragMode.Move;
             _dragIcon.InvalidateVisual();
             _frameBorder.BorderBrush = Brush.Parse(mode == DragMode.Move ? "#CCFFD60A" : "#CC00B4FF");

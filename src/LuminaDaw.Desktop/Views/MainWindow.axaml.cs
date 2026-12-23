@@ -27,9 +27,15 @@ public partial class MainWindow : Window
     private readonly Dictionary<string, ModularPanelControl> _modules = new();
     private readonly StudioSelectorControl _layoutSelector;
     private readonly Popup _saveLayoutPopup;
+    private readonly Popup _panelsPopup;
     private readonly TextBox _saveLayoutInput;
     private readonly DispatcherTimer _frameTimer;
+    private readonly HashSet<int> _heldQwertyPitches = new();
     private bool _suppressLayoutSelector;
+    private bool _draggingBpm;
+    private double _bpmDragStartY;
+    private double _bpmDragStartVal;
+    private string _appliedFontProfile = string.Empty;
 
     private static readonly Dictionary<Key, int> QwertyPitches = new()
     {
@@ -71,11 +77,70 @@ public partial class MainWindow : Window
             {
                 if (Enum.TryParse<StudioTabKind>(_ui.LayoutCtrl.ActiveLayout.PreferredTab, out var tab))
                     _ui.SwitchTab(tab);
+                if (name.Equals("Mastering Lab", StringComparison.OrdinalIgnoreCase))
+                    _ui.ProjectCtrl.SelectTrack(_ui.Project.MasterBus);
                 _ui.SetStatus($"Switched layout: {name}");
                 ApplyLayoutToCanvas();
             }
         };
         LayoutSelectorHost.Content = _layoutSelector;
+
+        // Build Panels Visibility toggle popup so hidden subsections can always be restored
+        var panelsMenu = new StackPanel { Spacing = 2 };
+        _panelsPopup = new Popup
+        {
+            PlacementTarget = PanelsBtn,
+            Placement = PlacementMode.BottomEdgeAlignedRight,
+            IsLightDismissEnabled = true,
+            Child = new Border
+            {
+                Classes = { "glass-panel" },
+                BorderBrush = Brush.Parse("#CC00B4FF"),
+                Padding = new Thickness(6),
+                Width = 190,
+                Child = panelsMenu
+            }
+        };
+        PanelsBtn.Click += (_, _) =>
+        {
+            panelsMenu.Children.Clear();
+            foreach (var mod in _ui.LayoutCtrl.ActiveLayout.Modules)
+            {
+                bool visible = mod.Width > 0.01 && mod.Height > 0.01;
+                var tog = new StudioLedToggleControl(_ui.Theme, mod.Name, visible, _ui.Theme.AccentBlue);
+                string mid = mod.ModuleId;
+                tog.CheckedChanged += _ =>
+                {
+                    _ui.LayoutCtrl.ToggleModuleVisibility(mid);
+                    ApplyLayoutToCanvas();
+                };
+                panelsMenu.Children.Add(tog);
+            }
+            _panelsPopup.IsOpen = !_panelsPopup.IsOpen;
+        };
+        ModularCanvas.Children.Add(_panelsPopup);
+
+        // Interactive BPM drag & scroll
+        BpmBorder.PointerPressed += (_, e) =>
+        {
+            _draggingBpm = true;
+            _bpmDragStartY = e.GetPosition(BpmBorder).Y;
+            _bpmDragStartVal = _ui.Project.Bpm;
+            e.Pointer.Capture(BpmBorder);
+        };
+        BpmBorder.PointerMoved += (_, e) =>
+        {
+            if (!_draggingBpm) return;
+            double dy = _bpmDragStartY - e.GetPosition(BpmBorder).Y;
+            _ui.Transport.SetBpm(Math.Round(_bpmDragStartVal + dy * 0.5, 1));
+        };
+        BpmBorder.PointerReleased += (_, e) =>
+        {
+            if (!_draggingBpm) return;
+            _draggingBpm = false;
+            e.Pointer.Capture(null);
+        };
+        BpmBorder.PointerWheelChanged += (_, e) => _ui.Transport.SetBpm(Math.Round(_ui.Project.Bpm + (e.Delta.Y > 0 ? 1.0 : -1.0), 1));
 
         _saveLayoutInput = new TextBox { Watermark = "LAYOUT NAME...", Classes = { "studio-input" }, Width = 170 };
         var confirmSaveBtn = new Button { Content = "SAVE TO SIQL", Classes = { "accent-btn" } };
@@ -125,6 +190,7 @@ public partial class MainWindow : Window
         };
         _frameTimer.Start();
 
+        Deactivated += (_, _) => ReleaseAllQwertyNotes();
         Opened += OnWindowOpened;
         Closed += (_, _) =>
         {
@@ -174,10 +240,11 @@ public partial class MainWindow : Window
             double w = Math.Round(mod.Width * cw);
             double h = Math.Round(mod.Height * ch);
 
-            // Clean hairline inset gutter between docked edges
+            // Clean hairline inset gutter between docked edges + preserve un-gapped LogicalBounds
             double rightInset = (mod.X + mod.Width < 0.995) ? gap : 0.0;
             double bottomInset = (mod.Y + mod.Height < 0.995) ? gap : 0.0;
 
+            ctrl.LogicalBounds = new Rect(x, y, w, h);
             Canvas.SetLeft(ctrl, x);
             Canvas.SetTop(ctrl, y);
             ctrl.Width = Math.Max(120, w - rightInset);
@@ -254,11 +321,15 @@ public partial class MainWindow : Window
         RefBtn.Classes.Set("accent-btn", _ui.Project.MasterBus.ReferenceSolo);
         RefBtn.Classes.Set("ghost-btn", !_ui.Project.MasterBus.ReferenceSolo);
         FontBtn.Content = _ui.Theme.FontProfileName.ToUpperInvariant();
-        FontFamily = new FontFamily(_ui.Theme.UiAvaloniaFontUri);
-        FontWeight = FontWeight.Normal;
-        TimecodeText.FontFamily = new FontFamily(_ui.Theme.MonoAvaloniaFontUri);
-        BpmText.FontFamily = new FontFamily(_ui.Theme.MonoAvaloniaFontUri);
-        InvalidateGpuChildren(this);
+        if (_appliedFontProfile != _ui.Theme.FontProfileName)
+        {
+            _appliedFontProfile = _ui.Theme.FontProfileName;
+            FontFamily = new FontFamily(_ui.Theme.UiAvaloniaFontUri);
+            FontWeight = FontWeight.Normal;
+            TimecodeText.FontFamily = new FontFamily(_ui.Theme.MonoAvaloniaFontUri);
+            BpmText.FontFamily = new FontFamily(_ui.Theme.MonoAvaloniaFontUri);
+            InvalidateGpuChildren(this);
+        }
 
         FxTierBtn.Content = _ui.Theme.EffectsTier switch
         {
@@ -269,7 +340,7 @@ public partial class MainWindow : Window
 
         BpmText.Text = $"{_ui.Project.Bpm:F1} BPM";
         StatusText.Text = _ui.StatusBanner;
-        EngineBadge.Text = $"{_ui.Engine.ActiveDriver.Name} | {_ui.Project.SampleRate / 1000.0:F1} kHz | 64-bit Float | GPU Skia";
+        EngineBadge.Text = $"{_ui.Engine.ActiveDriver.Name} | {_ui.Project.SampleRate / 1000.0:F1} kHz | {_ui.Engine.ActiveDriver.RoundTripLatencyMs:F1} ms | XRuns: {_ui.Engine.ActiveDriver.XRunCount} | 64-bit Float";
 
         SetTabStyle(TabTimelineBtn, StudioTabKind.Timeline);
         SetTabStyle(TabPianoBtn, StudioTabKind.PianoRoll);
@@ -308,19 +379,37 @@ public partial class MainWindow : Window
     protected override void OnKeyDown(KeyEventArgs e)
     {
         base.OnKeyDown(e);
-        if (e.Key == Key.Space && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is not TextBox)
+        if (TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is TextBox) return;
+
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
         {
-            _ui.Transport.TogglePlay();
-            e.Handled = true;
+            if (e.Key == Key.Z)
+            {
+                bool ok = e.KeyModifiers.HasFlag(KeyModifiers.Shift) ? _ui.ProjectCtrl.Redo() : _ui.ProjectCtrl.Undo();
+                _ui.SetStatus(ok ? "Undo/Redo applied" : "At history boundary");
+                e.Handled = true;
+                return;
+            }
+            if (e.Key == Key.Y)
+            {
+                bool ok = _ui.ProjectCtrl.Redo();
+                _ui.SetStatus(ok ? "Redo applied" : "At latest undo node");
+                e.Handled = true;
+                return;
+            }
         }
-        else if (e.Key == Key.Home)
+
+        if (e.Key == Key.Space) { _ui.Transport.TogglePlay(); e.Handled = true; }
+        else if (e.Key == Key.Home) { _ui.Transport.Stop(); e.Handled = true; }
+        else if (e.Key == Key.L) { _ui.Transport.ToggleLoop(); e.Handled = true; }
+        else if (e.Key == Key.R) { _ui.Transport.ToggleRecord(); e.Handled = true; }
+        else if (e.Key == Key.OemOpenBrackets) { _ui.MidiCtrl.OctaveOffset = Math.Clamp(_ui.MidiCtrl.OctaveOffset - 1, 1, 7); _ui.SetStatus($"QWERTY Octave: C{_ui.MidiCtrl.OctaveOffset}"); e.Handled = true; }
+        else if (e.Key == Key.OemCloseBrackets) { _ui.MidiCtrl.OctaveOffset = Math.Clamp(_ui.MidiCtrl.OctaveOffset + 1, 1, 7); _ui.SetStatus($"QWERTY Octave: C{_ui.MidiCtrl.OctaveOffset}"); e.Handled = true; }
+        else if (QwertyPitches.TryGetValue(e.Key, out int basePitch))
         {
-            _ui.Transport.Stop();
-            e.Handled = true;
-        }
-        else if (QwertyPitches.TryGetValue(e.Key, out int pitch) && TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() is not TextBox)
-        {
-            _ui.MidiCtrl.TriggerPreviewNote(pitch, true, 108);
+            int pitch = Math.Clamp(basePitch + (_ui.MidiCtrl.OctaveOffset - 4) * 12, 0, 127);
+            if (_heldQwertyPitches.Add(pitch))
+                _ui.MidiCtrl.TriggerPreviewNote(pitch, true, 108);
             e.Handled = true;
         }
     }
@@ -328,8 +417,19 @@ public partial class MainWindow : Window
     protected override void OnKeyUp(KeyEventArgs e)
     {
         base.OnKeyUp(e);
-        if (QwertyPitches.TryGetValue(e.Key, out int pitch))
+        if (QwertyPitches.TryGetValue(e.Key, out int basePitch))
+        {
+            int pitch = Math.Clamp(basePitch + (_ui.MidiCtrl.OctaveOffset - 4) * 12, 0, 127);
+            if (_heldQwertyPitches.Remove(pitch))
+                _ui.MidiCtrl.TriggerPreviewNote(pitch, false);
+        }
+    }
+
+    private void ReleaseAllQwertyNotes()
+    {
+        foreach (int pitch in _heldQwertyPitches)
             _ui.MidiCtrl.TriggerPreviewNote(pitch, false);
+        _heldQwertyPitches.Clear();
     }
 
     private async void OnWindowOpened(object? sender, EventArgs e)
@@ -351,14 +451,21 @@ public partial class MainWindow : Window
         await Task.Delay(120);
         SaveWindowPng(outPath, pixelSize);
 
-        // 2. Wide Arrangement Layout
+        // 2. Piano Roll View (Default Studio Layout)
+        if (_ui.Project.Tracks.Count >= 3) _ui.ProjectCtrl.SelectTrack(_ui.Project.Tracks[2]);
+        _ui.SwitchTab(StudioTabKind.PianoRoll);
+        await Task.Delay(180);
+        SaveWindowPng(Path.Combine(dir, "lumina_pianoroll.png"), pixelSize);
+
+        // 3. Wide Arrangement Layout
+        _ui.SwitchTab(StudioTabKind.Timeline);
         _ui.LayoutCtrl.SwitchLayout("Wide Arrangement");
         SyncLayoutSelector("Wide Arrangement");
         ApplyLayoutToCanvas();
         await Task.Delay(180);
         SaveWindowPng(Path.Combine(dir, "lumina_layout_wide.png"), pixelSize);
 
-        // 3. Mixing Console Layout
+        // 4. Mixing Console Layout
         _ui.LayoutCtrl.SwitchLayout("Mixing Console");
         SyncLayoutSelector("Mixing Console");
         _ui.SwitchTab(StudioTabKind.Mixer);
@@ -366,9 +473,10 @@ public partial class MainWindow : Window
         await Task.Delay(180);
         SaveWindowPng(Path.Combine(dir, "lumina_mixer.png"), pixelSize);
 
-        // 4. Mastering Lab Layout
+        // 5. Mastering Lab Layout (auto-selects Master Bus in Inspector!)
         _ui.LayoutCtrl.SwitchLayout("Mastering Lab");
         SyncLayoutSelector("Mastering Lab");
+        _ui.ProjectCtrl.SelectTrack(_ui.Project.MasterBus);
         _ui.SwitchTab(StudioTabKind.MasteringExport);
         ApplyLayoutToCanvas();
         await Task.Delay(180);

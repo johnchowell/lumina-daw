@@ -63,6 +63,7 @@ public sealed class StudioHardwareSliderControl : GpuCanvasBase
             return;
         }
         _dragging = true;
+        e.Pointer.Capture(this);
         UpdateFromPointer(e.GetPosition(this).X);
     }
 
@@ -75,7 +76,11 @@ public sealed class StudioHardwareSliderControl : GpuCanvasBase
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
-        _dragging = false;
+        if (_dragging)
+        {
+            _dragging = false;
+            e.Pointer.Capture(null);
+        }
     }
 
     private void UpdateFromPointer(double x)

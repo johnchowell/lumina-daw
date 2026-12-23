@@ -32,10 +32,22 @@ public sealed class AudioEngineController : BaseController
     private double[] _mixL = new double[4096];
     private double[] _mixR = new double[4096];
     private double[] _fftRing = new double[1024];
+    private double[] _fftScratchRe = new double[1024];
+    private double[] _fftScratchIm = new double[1024];
     private int _fftWritePos;
     private int _refPlayCursor;
-    private double _metronomePhase;
+    private double _metronomeEnv;
+    private double _metronomeOscPhase;
     private int _lastMetronomeBeat = -1;
+    private volatile bool _offlineRenderActive;
+
+    public void BeginOfflineRender()
+    {
+        _offlineRenderActive = true;
+        lock (SyncRoot) { } // Wait for any in-flight real-time callback to exit
+    }
+
+    public void EndOfflineRender() => _offlineRenderActive = false;
 
     public AudioEngineController(ProjectObject project, TransportController transport)
     {
@@ -98,7 +110,12 @@ public sealed class AudioEngineController : BaseController
         Array.Clear(outR, 0, frames);
 
         double beatsPerSample = (Project.Bpm / 60.0) / Math.Max(1, sampleRate);
-        bool anySolo = Project.Tracks.Any(t => t.IsSolo);
+        TrackObject[] tracksSnapshot;
+        lock (SyncRoot) { tracksSnapshot = Project.Tracks.ToArray(); }
+
+        bool anySolo = false;
+        for (int i = 0; i < tracksSnapshot.Length; i++)
+            if (tracksSnapshot[i].IsSolo) { anySolo = true; break; }
 
         if (includeControlRoom && Project.MasterBus.ReferenceSolo && Project.ReferenceTrack is not null)
         {
@@ -114,9 +131,9 @@ public sealed class AudioEngineController : BaseController
             return;
         }
 
-        foreach (var track in Project.Tracks)
+        for (int t = 0; t < tracksSnapshot.Length; t++)
         {
-            track.ProcessTrackBlock(_trackL, _trackR, frames, sampleRate, startBeat, beatsPerSample, _transport.ElapsedTimeSeconds, anySolo);
+            tracksSnapshot[t].ProcessTrackBlock(_trackL, _trackR, frames, sampleRate, startBeat, beatsPerSample, _transport.ElapsedTimeSeconds, anySolo);
             for (int i = 0; i < frames; i++)
             {
                 outL[i] += _trackL[i];
@@ -124,9 +141,10 @@ public sealed class AudioEngineController : BaseController
             }
         }
 
-        // Optional crisp click metronome on quarter beats
+        // Sample-rate-accurate metronome click oscillator
         if (includeControlRoom && _transport.IsPlaying && _transport.MetronomeEnabled)
         {
+            double decayPerSample = Math.Exp(-1.0 / (0.018 * Math.Max(1, sampleRate)));
             for (int i = 0; i < frames; i++)
             {
                 double b = startBeat + i * beatsPerSample;
@@ -134,15 +152,17 @@ public sealed class AudioEngineController : BaseController
                 if (bi != _lastMetronomeBeat)
                 {
                     _lastMetronomeBeat = bi;
-                    _metronomePhase = 1.0;
+                    _metronomeEnv = 1.0;
+                    _metronomeOscPhase = 0.0;
                 }
-                if (_metronomePhase > 0.001)
+                if (_metronomeEnv > 0.0005)
                 {
-                    double freq = (bi % Project.TimeSigNumerator == 0) ? 1480.0 : 980.0;
-                    double click = Math.Sin(b * freq * 0.25) * _metronomePhase * 0.16;
+                    double freq = (bi % Math.Max(1, Project.TimeSigNumerator) == 0) ? 1480.0 : 980.0;
+                    _metronomeOscPhase += 2.0 * Math.PI * freq / Math.Max(1, sampleRate);
+                    double click = Math.Sin(_metronomeOscPhase) * _metronomeEnv * 0.16;
                     outL[i] += click;
                     outR[i] += click;
-                    _metronomePhase *= 0.992;
+                    _metronomeEnv *= decayPerSample;
                 }
             }
         }
@@ -173,31 +193,40 @@ public sealed class AudioEngineController : BaseController
 
     private void OnAudioCallback(float[] interleavedOut, int frames, int channels, int sampleRate)
     {
-        if (_mixL.Length < frames) { _mixL = new double[frames]; _mixR = new double[frames]; }
-
-        if (_transport.IsPlaying)
+        if (_offlineRenderActive)
         {
-            double startBeat = _transport.AdvanceByFrames(frames, sampleRate);
-            RenderFrames64(_mixL, _mixR, frames, sampleRate, startBeat, includeControlRoom: true);
+            Array.Clear(interleavedOut, 0, frames * channels);
+            return;
         }
-        else
+
+        lock (SyncRoot)
         {
-            // Still render armed MIDI synths for live QWERTY/MIDI playing while stopped!
-            Array.Clear(_mixL, 0, frames);
-            Array.Clear(_mixR, 0, frames);
-            foreach (var mt in Project.Tracks.OfType<MidiTrackObject>())
+            if (_mixL.Length < frames) { _mixL = new double[frames]; _mixR = new double[frames]; }
+
+            if (_transport.IsPlaying)
             {
-                Array.Clear(_trackL, 0, frames);
-                Array.Clear(_trackR, 0, frames);
-                mt.Instrument.RenderBlock(_trackL, _trackR, frames, sampleRate);
-                double g = DspMathHelper.DbToLinear(mt.VolumeDb);
-                for (int i = 0; i < frames; i++)
-                {
-                    _mixL[i] += _trackL[i] * g;
-                    _mixR[i] += _trackR[i] * g;
-                }
+                double startBeat = _transport.AdvanceByFrames(frames, sampleRate);
+                RenderFrames64(_mixL, _mixR, frames, sampleRate, startBeat, includeControlRoom: true);
             }
-            UpdateLiveTelemetry(_mixL, _mixR, frames);
+            else
+            {
+                Array.Clear(_mixL, 0, frames);
+                Array.Clear(_mixR, 0, frames);
+                for (int t = 0; t < Project.Tracks.Count; t++)
+                {
+                    if (Project.Tracks[t] is not MidiTrackObject mt) continue;
+                    Array.Clear(_trackL, 0, frames);
+                    Array.Clear(_trackR, 0, frames);
+                    mt.Instrument.RenderBlock(_trackL, _trackR, frames, sampleRate);
+                    double g = DspMathHelper.DbToLinear(mt.VolumeDb);
+                    for (int i = 0; i < frames; i++)
+                    {
+                        _mixL[i] += _trackL[i] * g;
+                        _mixR[i] += _trackR[i] * g;
+                    }
+                }
+                UpdateLiveTelemetry(_mixL, _mixR, frames);
+            }
         }
 
         for (int i = 0; i < frames; i++)
@@ -211,12 +240,30 @@ public sealed class AudioEngineController : BaseController
 
     private void UpdateLiveTelemetry(double[] l, double[] r, int frames)
     {
-        double pkL = 0.0, pkR = 0.0, sq = 0.0;
+        double pkL = 0.0, pkR = 0.0, truePeak = 0.0, sq = 0.0;
         for (int i = 0; i < frames; i++)
         {
             double al = Math.Abs(l[i]), ar = Math.Abs(r[i]);
             if (al > pkL) pkL = al;
             if (ar > pkR) pkR = ar;
+            if (al > truePeak) truePeak = al;
+            if (ar > truePeak) truePeak = ar;
+
+            // Real 4x Catmull-Rom inter-sample true-peak detection
+            if (i >= 1 && i + 2 < frames)
+            {
+                for (int k = 1; k <= 3; k++)
+                {
+                    double t = k * 0.25;
+                    double t2 = t * t, t3 = t2 * t;
+                    double il = 0.5 * ((2 * l[i]) + (-l[i - 1] + l[i + 1]) * t + (2 * l[i - 1] - 5 * l[i] + 4 * l[i + 1] - l[i + 2]) * t2 + (-l[i - 1] + 3 * l[i] - 3 * l[i + 1] + l[i + 2]) * t3);
+                    double ir = 0.5 * ((2 * r[i]) + (-r[i - 1] + r[i + 1]) * t + (2 * r[i - 1] - 5 * r[i] + 4 * r[i + 1] - r[i + 2]) * t2 + (-r[i - 1] + 3 * r[i] - 3 * r[i + 1] + r[i + 2]) * t3);
+                    double absIl = Math.Abs(il), absIr = Math.Abs(ir);
+                    if (absIl > truePeak) truePeak = absIl;
+                    if (absIr > truePeak) truePeak = absIr;
+                }
+            }
+
             double mono = 0.5 * (l[i] + r[i]);
             sq += l[i] * l[i] + r[i] * r[i];
             _fftRing[_fftWritePos] = mono;
@@ -228,10 +275,10 @@ public sealed class AudioEngineController : BaseController
         double energy = sq / Math.Max(1, frames * 2);
         double instLufs = energy <= 1e-12 ? -70.0 : -0.691 + 10.0 * Math.Log10(energy);
         Telemetry.MomentaryLufs = Telemetry.MomentaryLufs * 0.85 + instLufs * 0.15;
-        Telemetry.TruePeakDbTp = Math.Max(DspMathHelper.LinearToDb(Math.Max(pkL, pkR)), Telemetry.TruePeakDbTp - 0.35);
+        Telemetry.TruePeakDbTp = Math.Max(DspMathHelper.LinearToDb(truePeak), Telemetry.TruePeakDbTp - 0.35);
         Telemetry.PhaseCorrelation = FftHelper.ComputePhaseCorrelation(l, r, frames);
 
-        FftHelper.ComputeLogBands(_fftRing, Telemetry.SpectrumBandsDb);
+        FftHelper.ComputeLogBands(_fftRing, _fftWritePos, Telemetry.SpectrumBandsDb, _fftScratchRe, _fftScratchIm);
 
         int gLen = Telemetry.GoniometerX.Length;
         int step = Math.Max(1, frames / gLen);

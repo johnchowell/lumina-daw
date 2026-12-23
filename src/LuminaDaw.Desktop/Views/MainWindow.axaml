@@ -20,45 +20,46 @@
         <Grid ColumnDefinitions="Auto,*,Auto" VerticalAlignment="Center">
 
           <!-- Left: Brand + BPM + Transport + Timecode -->
-          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Center">
-            <TextBlock Text="LUMINA DAW" FontWeight="Normal" FontSize="12.5" Foreground="#F8FAFC" LetterSpacing="2.4" VerticalAlignment="Center" Margin="4,0,8,0" />
+          <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+            <TextBlock Text="LUMINA DAW" FontWeight="Normal" FontSize="12" Foreground="#F8FAFC" LetterSpacing="2.0" VerticalAlignment="Center" Margin="2,0,6,0" />
 
-            <Border Height="26" Background="#EE050814" BorderBrush="#2664748B" BorderThickness="1" CornerRadius="2" Padding="8,0" VerticalAlignment="Center">
-              <TextBlock x:Name="BpmText" Text="124.0 BPM" FontFamily="IBM Plex Mono" FontWeight="Light" FontSize="10.5" LetterSpacing="0.8" Foreground="#FFD60A" VerticalAlignment="Center" />
+            <Border x:Name="BpmBorder" Height="26" Background="#EE050814" BorderBrush="#2664748B" BorderThickness="1" CornerRadius="2" Padding="6,0" VerticalAlignment="Center" Cursor="SizeNorthSouth" ToolTip.Tip="Drag up/down or scroll to adjust BPM">
+              <TextBlock x:Name="BpmText" Text="124.0 BPM" FontFamily="IBM Plex Mono" FontWeight="Light" FontSize="10.5" LetterSpacing="0.6" Foreground="#FFD60A" VerticalAlignment="Center" />
             </Border>
 
-            <Button x:Name="PlayBtn" Content="PLAY" Classes="accent-btn" MinWidth="50" Margin="4,0,0,0" />
-            <Button x:Name="StopBtn" Content="STOP" Classes="ghost-btn" MinWidth="44" />
-            <Button x:Name="RecBtn" Content="REC" Classes="ghost-btn" MinWidth="40" />
-            <Button x:Name="LoopBtn" Content="LOOP" Classes="ghost-btn" MinWidth="44" />
-            <Button x:Name="ClickBtn" Content="CLICK" Classes="ghost-btn" MinWidth="44" />
+            <Button x:Name="PlayBtn" Content="PLAY" Classes="accent-btn" Padding="7,0" Margin="3,0,0,0" />
+            <Button x:Name="StopBtn" Content="STOP" Classes="ghost-btn" Padding="6,0" />
+            <Button x:Name="RecBtn" Content="REC" Classes="ghost-btn" Padding="6,0" />
+            <Button x:Name="LoopBtn" Content="LOOP" Classes="ghost-btn" Padding="6,0" />
+            <Button x:Name="ClickBtn" Content="CLICK" Classes="ghost-btn" Padding="6,0" />
 
-            <Border Height="26" Background="#EE050814" BorderBrush="#3300B4FF" BorderThickness="1" CornerRadius="2" Padding="8,0" Margin="2,0,0,0" VerticalAlignment="Center">
-              <TextBlock x:Name="TimecodeText" Text="001:01:000" FontFamily="IBM Plex Mono" FontWeight="Normal" FontSize="11.5" LetterSpacing="1.0" Foreground="#00B4FF" VerticalAlignment="Center" />
+            <Border Height="26" Background="#EE050814" BorderBrush="#3300B4FF" BorderThickness="1" CornerRadius="2" Padding="6,0" Margin="2,0,0,0" VerticalAlignment="Center">
+              <TextBlock x:Name="TimecodeText" Text="001:01:000" FontFamily="IBM Plex Mono" FontWeight="Normal" FontSize="11" LetterSpacing="0.8" Foreground="#00B4FF" VerticalAlignment="Center" />
             </Border>
           </StackPanel>
 
           <!-- Center: Workspace Mode Tabs -->
-          <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="3" VerticalAlignment="Center">
-            <Button x:Name="TabTimelineBtn" Content="TIMELINE" Classes="accent-btn" />
-            <Button x:Name="TabPianoBtn" Content="PIANO ROLL" Classes="ghost-btn" />
-            <Button x:Name="TabMixerBtn" Content="MIXER" Classes="ghost-btn" />
-            <Button x:Name="TabExportBtn" Content="EXPORT" Classes="ghost-btn" />
-            <Button x:Name="TabGitBtn" Content="VERSION" Classes="ghost-btn" />
-            <Button x:Name="TabDriverBtn" Content="DRIVERS" Classes="ghost-btn" />
+          <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Center" Spacing="2" VerticalAlignment="Center" Margin="8,0">
+            <Button x:Name="TabTimelineBtn" Content="TIMELINE" Classes="accent-btn" Padding="7,0" />
+            <Button x:Name="TabPianoBtn" Content="PIANO ROLL" Classes="ghost-btn" Padding="7,0" />
+            <Button x:Name="TabMixerBtn" Content="MIXER" Classes="ghost-btn" Padding="7,0" />
+            <Button x:Name="TabExportBtn" Content="EXPORT" Classes="ghost-btn" Padding="7,0" />
+            <Button x:Name="TabGitBtn" Content="VERSION" Classes="ghost-btn" Padding="7,0" />
+            <Button x:Name="TabDriverBtn" Content="DRIVERS" Classes="ghost-btn" Padding="7,0" />
           </StackPanel>
 
           <!-- Right: Layout Switcher + Save + Control Room -->
-          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="3" VerticalAlignment="Center">
-            <ContentControl x:Name="LayoutSelectorHost" Width="178" Height="26" VerticalAlignment="Center" />
-            <Button x:Name="SaveLayoutBtn" Content="SAVE" Classes="ghost-btn" Padding="7,0" />
-            <Button x:Name="ResetLayoutBtn" Content="RESET" Classes="ghost-btn" Padding="7,0" Margin="0,0,4,0" />
+          <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="2" VerticalAlignment="Center">
+            <ContentControl x:Name="LayoutSelectorHost" Width="138" Height="26" VerticalAlignment="Center" />
+            <Button x:Name="SaveLayoutBtn" Content="SAVE" Classes="ghost-btn" Padding="5,0" />
+            <Button x:Name="PanelsBtn" Content="PANELS" Classes="ghost-btn" Padding="5,0" />
+            <Button x:Name="ResetLayoutBtn" Content="RESET" Classes="ghost-btn" Padding="5,0" Margin="0,0,3,0" />
 
-            <Button x:Name="MonoBtn" Content="MONO" Classes="ghost-btn" Padding="6,0" />
-            <Button x:Name="DimBtn" Content="DIM" Classes="ghost-btn" Padding="6,0" />
-            <Button x:Name="RefBtn" Content="REF" Classes="ghost-btn" Padding="6,0" />
-            <Button x:Name="FontBtn" Content="FONT: PLEX" Classes="ghost-btn" Padding="6,0" />
-            <Button x:Name="FxTierBtn" Content="FX: HI" Classes="ghost-btn" Padding="6,0" />
+            <Button x:Name="MonoBtn" Content="MONO" Classes="ghost-btn" Padding="5,0" />
+            <Button x:Name="DimBtn" Content="DIM" Classes="ghost-btn" Padding="5,0" />
+            <Button x:Name="RefBtn" Content="REF" Classes="ghost-btn" Padding="5,0" />
+            <Button x:Name="FontBtn" Content="FONT: LATO" Classes="ghost-btn" Padding="5,0" />
+            <Button x:Name="FxTierBtn" Content="FX: HI" Classes="ghost-btn" Padding="5,0" />
           </StackPanel>
         </Grid>
       </Border>

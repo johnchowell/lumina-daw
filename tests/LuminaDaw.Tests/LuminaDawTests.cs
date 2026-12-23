@@ -212,11 +212,49 @@ public sealed class LuminaDawTests
                 Assert.Contains(reopened.GetLayoutNames(), n => n == "My Live Rig");
                 Assert.True(reopened.SwitchLayout("My Live Rig"));
                 Assert.Equal("Mixer", reopened.ActiveLayout.PreferredTab);
+
+                // Toggle hidden browser visibility on/off cleanly
+                reopened.ToggleModuleVisibility("browser");
+                double wAfterToggle = reopened.GetModule("browser")!.Width;
+                reopened.ToggleModuleVisibility("browser");
+                Assert.NotEqual(wAfterToggle, reopened.GetModule("browser")!.Width);
             }
         }
         finally
         {
             if (Directory.Exists(layoutDir)) Directory.Delete(layoutDir, true);
         }
+    }
+
+    [Fact]
+    public void Modulators_DoNotDriftBaseParameters_And_MultiRateLufs_RemainsConsistent()
+    {
+        var track = TrackFactory.CreateAudioTrack("ModTest");
+        var eq = new ParametricEqEffect();
+        eq.SetParam("HighGainDb", 2.0);
+        track.Effects = [eq];
+        track.Modulators.Add(new EnvelopeFollowerObject
+        {
+            TargetEffectId = eq.Id,
+            TargetParameter = "HighGainDb",
+            Depth = 4.0,
+            Bipolar = false
+        });
+
+        var l = new double[256];
+        var r = new double[256];
+        for (int block = 0; block < 50; block++)
+            track.ProcessTrackBlock(l, r, 256, 48000, block * 0.01, 0.0001, block * 0.005, false);
+
+        // Base parameter must remain untouched at 2.0 (zero cumulative runaway drift!)
+        Assert.Equal(2.0, eq.GetBaseParam("HighGainDb"), 4);
+
+        // Verify BS.1770 K-weighting produces consistent LUFS across 44.1 kHz and 96 kHz
+        var buf48 = TrackFactory.SynthesizePadBuffer(48000, 4, 120.0);
+        var buf44 = DspMathHelper.ResampleBuffer(buf48, 44100, ResampleQuality.PolyphaseSincMedium);
+        var buf96 = DspMathHelper.ResampleBuffer(buf48, 96000, ResampleQuality.PolyphaseSincMedium);
+        double lufs44 = LoudnessHelper.Measure(buf44).IntegratedLufs;
+        double lufs96 = LoudnessHelper.Measure(buf96).IntegratedLufs;
+        Assert.InRange(Math.Abs(lufs44 - lufs96), 0.0, 0.8);
     }
 }

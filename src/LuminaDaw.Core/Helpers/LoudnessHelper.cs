@@ -125,10 +125,33 @@ public static class LoudnessHelper
 
     private static double[] ApplyKWeighting(double[] src, int sampleRate)
     {
-        // Stage 1: +4 dB high-shelf head-acoustics filter (BS.1770)
-        // Stage 2: RLB high-pass filter (~38 Hz)
-        double[] stage1 = RunBiquad(src, 1.53512485958697, -2.69169618940638, 1.19839281085285, -1.69065929318241, 0.73248077421585);
-        return RunBiquad(stage1, 1.0, -2.0, 1.0, -1.99004745483398, 0.99007225036621);
+        // Sample-rate-accurate BS.1770-4 K-weighting via bilinear transform
+        double fs = Math.Max(44100.0, sampleRate);
+
+        // Stage 1: +4 dB high-shelf pre-filter (f0 = 1681.97 Hz, Q = 0.707175, G = +4.0 dB)
+        double db = 3.999843853973347;
+        double f0 = 1681.974450955533;
+        double q1 = 0.7071752369554196;
+        double k1 = Math.Tan(Math.PI * f0 / fs);
+        double vh = Math.Pow(10.0, db / 20.0);
+        double vb = Math.Pow(vh, 0.4996667741545416);
+        double a0_1 = 1.0 + k1 / q1 + k1 * k1;
+        double b0_1 = (vh + vb * k1 / q1 + k1 * k1) / a0_1;
+        double b1_1 = 2.0 * (k1 * k1 - vh) / a0_1;
+        double b2_1 = (vh - vb * k1 / q1 + k1 * k1) / a0_1;
+        double a1_1 = 2.0 * (k1 * k1 - 1.0) / a0_1;
+        double a2_1 = (1.0 - k1 / q1 + k1 * k1) / a0_1;
+
+        // Stage 2: RLB high-pass filter (f0 = 38.135 Hz, Q = 0.500327)
+        double f2 = 38.13547087602444;
+        double q2 = 0.5003270373238773;
+        double k2 = Math.Tan(Math.PI * f2 / fs);
+        double a0_2 = 1.0 + k2 / q2 + k2 * k2;
+        double a1_2 = 2.0 * (k2 * k2 - 1.0) / a0_2;
+        double a2_2 = (1.0 - k2 / q2 + k2 * k2) / a0_2;
+
+        double[] stage1 = RunBiquad(src, b0_1, b1_1, b2_1, a1_1, a2_1);
+        return RunBiquad(stage1, 1.0, -2.0, 1.0, a1_2, a2_2);
     }
 
     private static double[] RunBiquad(double[] x, double b0, double b1, double b2, double a1, double a2)

@@ -18,6 +18,7 @@ public sealed class TimelineCanvas : GpuCanvasBase
     private const float HeaderWidth = 192f;
     private const float RulerHeight = 26f;
     private const float TrackHeight = 68f;
+    private float _verticalScrollPx;
 
     public TimelineCanvas(StudioUiController ui)
     {
@@ -37,7 +38,7 @@ public sealed class TimelineCanvas : GpuCanvasBase
             return;
         }
 
-        int trackIdx = (int)((pt.Y - RulerHeight) / TrackHeight);
+        int trackIdx = (int)((pt.Y + _verticalScrollPx - RulerHeight) / TrackHeight);
         if (trackIdx >= 0 && trackIdx < _ui.Project.Tracks.Count)
         {
             var track = _ui.Project.Tracks[trackIdx];
@@ -45,14 +46,14 @@ public sealed class TimelineCanvas : GpuCanvasBase
 
             if (pt.X < HeaderWidth)
             {
-                // Quick M / S buttons inside track header
+                // Exact 1:1 hit-boxes matching drawn M / S / ARM rects (12..36, 40..64, 68..102)
                 float relX = (float)pt.X;
-                float relY = (float)(pt.Y - RulerHeight - trackIdx * TrackHeight);
-                if (relY >= 38 && relY <= 58)
+                float relY = (float)(pt.Y + _verticalScrollPx - RulerHeight - trackIdx * TrackHeight);
+                if (relY >= 38 && relY <= 56)
                 {
-                    if (relX >= 12 && relX <= 38) { track.IsMuted = !track.IsMuted; _ui.SetStatus($"{track.Name} Mute: {track.IsMuted}"); }
-                    else if (relX >= 42 && relX <= 68) { track.IsSolo = !track.IsSolo; _ui.SetStatus($"{track.Name} Solo: {track.IsSolo}"); }
-                    else if (relX >= 72 && relX <= 108) { track.IsArmed = !track.IsArmed; _ui.SetStatus($"{track.Name} Arm: {track.IsArmed}"); }
+                    if (relX >= 12 && relX <= 36) { track.IsMuted = !track.IsMuted; _ui.SetStatus($"{track.Name} Mute: {track.IsMuted}"); }
+                    else if (relX >= 40 && relX <= 64) { track.IsSolo = !track.IsSolo; _ui.SetStatus($"{track.Name} Solo: {track.IsSolo}"); }
+                    else if (relX >= 68 && relX <= 102) { track.IsArmed = !track.IsArmed; _ui.SetStatus($"{track.Name} Arm: {track.IsArmed}"); }
                 }
             }
             else if (e.ClickCount >= 2 && track is MidiTrackObject)
@@ -72,8 +73,13 @@ public sealed class TimelineCanvas : GpuCanvasBase
         base.OnPointerWheelChanged(e);
         if (e.KeyModifiers.HasFlag(KeyModifiers.Control))
             _ui.TimelineZoomPixelsPerBeat = Math.Clamp(_ui.TimelineZoomPixelsPerBeat * (e.Delta.Y > 0 ? 1.15 : 0.87), 22.0, 220.0);
-        else
+        else if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
             _ui.TimelineScrollBeat = Math.Max(0.0, _ui.TimelineScrollBeat - e.Delta.Y * 2.0);
+        else
+        {
+            float maxScroll = Math.Max(0f, _ui.Project.Tracks.Count * TrackHeight - (float)(Bounds.Height - RulerHeight) + 12f);
+            _verticalScrollPx = Math.Clamp(_verticalScrollPx - (float)e.Delta.Y * 36f, 0f, maxScroll);
+        }
     }
 
     protected override void RenderSkia(SKCanvas canvas, SKRect bounds, double timeSec, double dt)
@@ -126,12 +132,15 @@ public sealed class TimelineCanvas : GpuCanvasBase
                 canvas.DrawText($"{(b / Math.Max(1, _ui.Project.TimeSigNumerator)) + 1}", x + 4, RulerHeight - 8, rulerFont, rulerText);
         }
 
-        // Draw Tracks
+        // Draw Tracks (with vertical scroll clipping below ruler)
+        canvas.Save();
+        canvas.ClipRect(new SKRect(2, RulerHeight, bounds.Width - 2, bounds.Height - 2));
         var tracks = _ui.Project.Tracks;
         for (int i = 0; i < tracks.Count; i++)
         {
             var track = tracks[i];
-            float y0 = RulerHeight + i * TrackHeight;
+            float y0 = RulerHeight + i * TrackHeight - _verticalScrollPx;
+            if (y0 + TrackHeight < RulerHeight) continue;
             if (y0 > bounds.Height) break;
             float y1 = y0 + TrackHeight - 4;
             bool selected = _ui.ProjectCtrl.SelectedTrack?.Id == track.Id;
@@ -150,13 +159,14 @@ public sealed class TimelineCanvas : GpuCanvasBase
             using var stripe = new SKPaint { Color = accent, IsAntialias = true };
             canvas.DrawRect(new SKRect(hdrRect.Left + 0.5f, hdrRect.Top + 1, hdrRect.Left + 2f, hdrRect.Bottom - 1), stripe);
 
-            SkiaLightingHelper.DrawTrackedText(canvas, track.Name, hdrRect.Left + 11, hdrRect.Top + 17, 12f, theme.TextPrimary, theme.UiTypeface, theme.LetterSpacing);
-            SkiaLightingHelper.DrawTrackedText(canvas, $"{track.TrackKind.ToUpperInvariant()} | {track.VolumeDb:+0.0;-0.0;0.0} dB | {track.Effects.Count} FX", hdrRect.Left + 11, hdrRect.Top + 30, 9f, theme.TextMuted, theme.MonoTypeface, 0.4f);
+            string safeTitle = SkiaLightingHelper.TruncateWithEllipsis(track.Name, hdrRect.Width - 40f, 12f, theme.UiTypeface, theme.LetterSpacing);
+            SkiaLightingHelper.DrawTrackedText(canvas, safeTitle, hdrRect.Left + 11, hdrRect.Top + 17, 12f, theme.TextPrimary, theme.UiTypeface, theme.LetterSpacing);
+            SkiaLightingHelper.DrawTrackedText(canvas, $"{track.TrackKind.ToUpperInvariant()} | {track.VolumeDb:+0.0;-0.0;0.0} dB | {track.Effects.Count} FX", hdrRect.Left + 11, hdrRect.Top + 30, 8.8f, theme.TextMuted, theme.MonoTypeface, 0.35f);
 
             // Compact M / S / ARM hardware LED buttons
-            DrawSmallPill(canvas, new SKRect(12, y0 + 38, 36, y0 + 56), "M", track.IsMuted ? theme.AccentYellow : new SKColor(20, 29, 52, 230), track.IsMuted, theme.UiTypeface, theme.LetterSpacing);
-            DrawSmallPill(canvas, new SKRect(40, y0 + 38, 64, y0 + 56), "S", track.IsSolo ? theme.AccentBlue : new SKColor(20, 29, 52, 230), track.IsSolo, theme.UiTypeface, theme.LetterSpacing);
-            DrawSmallPill(canvas, new SKRect(68, y0 + 38, 102, y0 + 56), "ARM", track.IsArmed ? theme.AccentPink : new SKColor(20, 29, 52, 230), track.IsArmed, theme.UiTypeface, theme.LetterSpacing);
+            DrawSmallPill(canvas, new SKRect(12, y0 + 38, 36, y0 + 56), "M", theme.AccentYellow, track.IsMuted, theme.UiTypeface, theme.LetterSpacing);
+            DrawSmallPill(canvas, new SKRect(40, y0 + 38, 64, y0 + 56), "S", theme.AccentBlue, track.IsSolo, theme.UiTypeface, theme.LetterSpacing);
+            DrawSmallPill(canvas, new SKRect(68, y0 + 38, 102, y0 + 56), "ARM", theme.AccentPink, track.IsArmed, theme.UiTypeface, theme.LetterSpacing);
 
             // Mini Dual LED Meter inside header right
             float mL = (float)Math.Clamp(track.PeakLeft, 0.0, 1.0);
@@ -203,6 +213,7 @@ public sealed class TimelineCanvas : GpuCanvasBase
 
             canvas.Restore();
         }
+        canvas.Restore(); // End vertical scroll clip
 
         // Smooth glowing Laser Yellow Playhead
         _playheadSpring.Target = _ui.Transport.CurrentBeat;

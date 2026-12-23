@@ -34,6 +34,7 @@ public sealed class TransportController : BaseController
     public void Pause()
     {
         IsPlaying = false;
+        foreach (var mt in Project.Tracks.OfType<MidiTrackObject>()) mt.ResetPlaybackState();
         RaiseStateChanged();
     }
 

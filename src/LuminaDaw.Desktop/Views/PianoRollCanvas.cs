@@ -23,6 +23,9 @@ public sealed class PianoRollCanvas : GpuCanvasBase
     private int _topPitch = 84; // Auto-framed per active clip
     private string? _lastClipId;
     private bool _rightErasing;
+    private bool _editingVelocity;
+    private int _previewPitch = -1;
+    private double _scrollBeats;
     private double _lastNoteLength = 0.5;
 
     public PianoRollCanvas(StudioUiController ui)
@@ -38,16 +41,30 @@ public sealed class PianoRollCanvas : GpuCanvasBase
 
         var pt = e.GetPosition(this);
         var props = e.GetCurrentPoint(this).Properties;
+        float gridBottom = (float)Bounds.Height - VelocityLaneH - 4f;
+
+        // Interactive Velocity Lane editing (prevents accidental note drawing!)
+        if (pt.Y > gridBottom && pt.X >= KeyWidth)
+        {
+            _editingVelocity = true;
+            e.Pointer.Capture(this);
+            UpdateVelocityAt(clip, pt.X, pt.Y, gridBottom);
+            return;
+        }
+
+        if (pt.Y < TopHeader) return;
         int pitch = _topPitch - (int)((pt.Y - TopHeader) / RowH);
         if (pitch < 24 || pitch > 108) return;
 
         if (pt.X < KeyWidth)
         {
+            _previewPitch = pitch;
             _ui.MidiCtrl.TriggerPreviewNote(pitch, true, 110);
+            e.Pointer.Capture(this);
             return;
         }
 
-        double beat = Math.Max(0, (pt.X - KeyWidth) / PxPerBeat);
+        double beat = Math.Max(0, (pt.X - KeyWidth) / PxPerBeat + _scrollBeats);
         double snappedBeat = Math.Floor(beat * 4.0) / 4.0;
 
         if (props.IsRightButtonPressed)
@@ -57,12 +74,11 @@ public sealed class PianoRollCanvas : GpuCanvasBase
             return;
         }
 
-        // Single-click draw (matches last note length!)
         var existing = clip.Notes.FirstOrDefault(n => n.Pitch == pitch && beat >= n.StartBeat && beat <= n.EndBeat);
         if (existing is null)
         {
             var added = clip.AddNote(pitch, snappedBeat, _lastNoteLength, 108);
-            _ui.MidiCtrl.TriggerPreviewNote(pitch, true, 108);
+            TriggerTimedPreview(pitch, 108);
             _ui.SetStatus($"Added {added.NoteLabel} at beat {snappedBeat:F2}");
         }
     }
@@ -70,12 +86,20 @@ public sealed class PianoRollCanvas : GpuCanvasBase
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (!_rightErasing) return;
         var clip = _ui.MidiCtrl.GetActiveMidiClip();
         if (clip is null) return;
         var pt = e.GetPosition(this);
+
+        if (_editingVelocity)
+        {
+            float gridBottom = (float)Bounds.Height - VelocityLaneH - 4f;
+            UpdateVelocityAt(clip, pt.X, pt.Y, gridBottom);
+            return;
+        }
+
+        if (!_rightErasing) return;
         int pitch = _topPitch - (int)((pt.Y - TopHeader) / RowH);
-        double beat = Math.Max(0, (pt.X - KeyWidth) / PxPerBeat);
+        double beat = Math.Max(0, (pt.X - KeyWidth) / PxPerBeat + _scrollBeats);
         EraseNoteAt(clip, pitch, beat);
     }
 
@@ -83,12 +107,46 @@ public sealed class PianoRollCanvas : GpuCanvasBase
     {
         base.OnPointerReleased(e);
         _rightErasing = false;
+        if (_editingVelocity)
+        {
+            _editingVelocity = false;
+            e.Pointer.Capture(null);
+        }
+        if (_previewPitch >= 0)
+        {
+            _ui.MidiCtrl.TriggerPreviewNote(_previewPitch, false);
+            _previewPitch = -1;
+            e.Pointer.Capture(null);
+        }
     }
 
     protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
     {
         base.OnPointerWheelChanged(e);
-        _topPitch = Math.Clamp(_topPitch + (e.Delta.Y > 0 ? 2 : -2), 48, 108);
+        if (e.KeyModifiers.HasFlag(KeyModifiers.Shift))
+            _scrollBeats = Math.Max(0.0, _scrollBeats - e.Delta.Y * 1.0);
+        else
+            _topPitch = Math.Clamp(_topPitch + (e.Delta.Y > 0 ? 2 : -2), 48, 108);
+    }
+
+    private void UpdateVelocityAt(MidiClipObject clip, double x, double y, float gridBottom)
+    {
+        double beat = Math.Max(0, (x - KeyWidth) / PxPerBeat + _scrollBeats);
+        float normVel = 1f - Math.Clamp((float)(y - gridBottom) / Math.Max(10f, VelocityLaneH - 8f), 0f, 1f);
+        int vel = Math.Clamp((int)Math.Round(normVel * 127f), 1, 127);
+        var nearest = clip.Notes.OrderBy(n => Math.Abs(n.StartBeat - beat)).FirstOrDefault(n => Math.Abs(n.StartBeat - beat) < 0.35);
+        if (nearest is not null)
+        {
+            nearest.Velocity = vel;
+            _ui.SetStatus($"{nearest.NoteLabel} Velocity: {vel}");
+        }
+    }
+
+    private async void TriggerTimedPreview(int pitch, int velocity)
+    {
+        _ui.MidiCtrl.TriggerPreviewNote(pitch, true, velocity);
+        await Task.Delay(220);
+        _ui.MidiCtrl.TriggerPreviewNote(pitch, false);
     }
 
     private void EraseNoteAt(MidiClipObject clip, int pitch, double beat)
@@ -133,7 +191,7 @@ public sealed class PianoRollCanvas : GpuCanvasBase
             float y = TopHeader + r * RowH;
             int pc = pitch % 12;
             bool isBlack = pc is 1 or 3 or 6 or 8 or 10;
-            bool inScale = MidiFileHelper.IsPitchInScale(pitch, 9, clip?.ScaleName ?? "Minor"); // A Minor
+            bool inScale = MidiFileHelper.IsPitchInScale(pitch, clip?.ScaleRoot ?? 9, clip?.ScaleName ?? "Minor");
 
             var rowRect = new SKRect(KeyWidth, y, bounds.Width - 4, y + RowH);
             using var rowFill = new SKPaint
@@ -157,15 +215,19 @@ public sealed class PianoRollCanvas : GpuCanvasBase
             }
         }
 
-        // Beat vertical lines
+        // Beat vertical lines & bar numbers
         using var majorPen = new SKPaint { Color = theme.GridMajor, StrokeWidth = 1f };
         using var minorPen = new SKPaint { Color = theme.GridMinor, StrokeWidth = 0.8f };
         for (int s = 0; s <= 64; s++)
         {
-            float x = KeyWidth + s * (PxPerBeat * 0.25f);
-            if (x > bounds.Width - 4) break;
+            float x = KeyWidth + (float)((s * 0.25 - _scrollBeats) * PxPerBeat);
+            if (x < KeyWidth || x > bounds.Width - 4) continue;
             canvas.DrawLine(x, TopHeader, x, gridBottom, (s % 4 == 0) ? majorPen : minorPen);
         }
+
+        // Velocity lane separator + label
+        canvas.DrawLine(KeyWidth, gridBottom, bounds.Width - 4, gridBottom, majorPen);
+        SkiaLightingHelper.DrawTrackedText(canvas, "VEL", 12, gridBottom + 16, 8.8f, theme.TextMuted, theme.MonoTypeface, 0.3f);
 
         // Draw MIDI Notes + Inline MPE Pitch Curves + Velocity Bars
         if (clip is not null)

@@ -152,17 +152,17 @@ public sealed class PulseAudioDriver : ThreadedAudioDriverBase
     }
 }
 
-/// <summary>Linux native PipeWire driver descriptor and low-latency quantum bridge.</summary>
+/// <summary>Linux native PipeWire driver streaming through PipeWire-Pulse bridge with headless fallback.</summary>
 public sealed class PipeWireAudioDriver : ThreadedAudioDriverBase
 {
-    private readonly PulseAudioDriver _pwBridge = new();
+    private nint _pwStream;
     public override AudioDriverKind DriverKind => AudioDriverKind.PipeWire;
     public override string PlatformName => "Linux";
 
     public PipeWireAudioDriver() => Name = "PipeWire Native (Linux)";
 
     public override bool ProbeAvailability() =>
-        OperatingSystem.IsLinux() && NativeLibraryHelper.CanLoad("libpipewire-0.3.so.0");
+        OperatingSystem.IsLinux() && (NativeLibraryHelper.CanLoad("libpipewire-0.3.so.0") || NativeLibraryHelper.CanLoad("libpulse-simple.so.0"));
 
     public override List<AudioDeviceInfo> EnumerateDevices() =>
     [
@@ -181,8 +181,41 @@ public sealed class PipeWireAudioDriver : ThreadedAudioDriverBase
 
     protected override bool BeginNativeStream(string? deviceId)
     {
-        StatusMessage = $"PipeWire Pro-Audio ({SampleRate} Hz / {BufferSize} smp)";
+        if (OperatingSystem.IsLinux() && NativeLibraryHelper.CanLoad("libpulse-simple.so.0"))
+        {
+            try
+            {
+                var spec = new NativeLibraryHelper.PaSampleSpec
+                {
+                    Format = 5, // PA_SAMPLE_FLOAT32LE
+                    Rate = (uint)SampleRate,
+                    Channels = (byte)Channels
+                };
+                _pwStream = NativeLibraryHelper.pa_simple_new(
+                    nint.Zero, "LuminaDAW", 1, nint.Zero, "PipeWire Master Out",
+                    ref spec, nint.Zero, nint.Zero, out _);
+            }
+            catch { _pwStream = nint.Zero; }
+        }
+        StatusMessage = _pwStream != nint.Zero
+            ? $"PipeWire Live Audio ({SampleRate} Hz / {BufferSize} smp)"
+            : $"PipeWire Virtual Clock ({SampleRate} Hz / {BufferSize} smp)";
         return true;
+    }
+
+    protected override void WriteNativeBuffer(float[] interleaved, int frames)
+    {
+        if (_pwStream == nint.Zero) return;
+        NativeLibraryHelper.pa_simple_write(_pwStream, interleaved, (nuint)(frames * Channels * sizeof(float)), out _);
+    }
+
+    protected override void EndNativeStream()
+    {
+        if (_pwStream != nint.Zero)
+        {
+            NativeLibraryHelper.pa_simple_free(_pwStream);
+            _pwStream = nint.Zero;
+        }
     }
 }
 

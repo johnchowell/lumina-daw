@@ -112,26 +112,34 @@ public sealed class ExportController : BaseController
 
     private AudioBufferObject RenderOfflineRange(double startBeat, int totalFrames, int sampleRate)
     {
-        var project = _engine.Project;
-        foreach (var mt in project.Tracks.OfType<MidiTrackObject>()) mt.ResetPlaybackState();
-        foreach (var fx in project.Tracks.SelectMany(t => t.Effects).Concat(project.MasterBus.Effects)) fx.ResetState();
-
-        var buf = new AudioBufferObject(2, totalFrames, sampleRate, project.Name);
-        const int blockSize = 512;
-        var blockL = new double[blockSize];
-        var blockR = new double[blockSize];
-        double beatsPerSample = (project.Bpm / 60.0) / sampleRate;
-
-        int pos = 0;
-        while (pos < totalFrames)
+        _engine.BeginOfflineRender();
+        try
         {
-            int n = Math.Min(blockSize, totalFrames - pos);
-            double blockStartBeat = startBeat + pos * beatsPerSample;
-            _engine.RenderFrames64(blockL, blockR, n, sampleRate, blockStartBeat, includeControlRoom: false);
-            Array.Copy(blockL, 0, buf.Samples[0], pos, n);
-            Array.Copy(blockR, 0, buf.Samples[1], pos, n);
-            pos += n;
+            var project = _engine.Project;
+            foreach (var mt in project.Tracks.OfType<MidiTrackObject>()) mt.ResetPlaybackState();
+            foreach (var fx in project.Tracks.SelectMany(t => t.Effects).Concat(project.MasterBus.Effects)) fx.ResetState();
+
+            var buf = new AudioBufferObject(2, totalFrames, sampleRate, project.Name);
+            const int blockSize = 512;
+            var blockL = new double[blockSize];
+            var blockR = new double[blockSize];
+            double beatsPerSample = (project.Bpm / 60.0) / sampleRate;
+
+            int pos = 0;
+            while (pos < totalFrames)
+            {
+                int n = Math.Min(blockSize, totalFrames - pos);
+                double blockStartBeat = startBeat + pos * beatsPerSample;
+                _engine.RenderFrames64(blockL, blockR, n, sampleRate, blockStartBeat, includeControlRoom: false);
+                Array.Copy(blockL, 0, buf.Samples[0], pos, n);
+                Array.Copy(blockR, 0, buf.Samples[1], pos, n);
+                pos += n;
+            }
+            return buf;
         }
-        return buf;
+        finally
+        {
+            _engine.EndOfflineRender();
+        }
     }
 }
