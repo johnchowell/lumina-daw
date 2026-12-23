@@ -9,6 +9,12 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     <RootNamespace>LuminaDaw.Desktop</RootNamespace>
+    <Version>1.0.0</Version>
+    <AssemblyVersion>1.0.0.0</AssemblyVersion>
+    <FileVersion>1.0.0.0</FileVersion>
+    <Product>LuminaDAW</Product>
+    <Authors>John Howell</Authors>
+    <Description>Cross-platform, hardware-accelerated Digital Audio Workstation.</Description>
   </PropertyGroup>
 
   <ItemGroup>
